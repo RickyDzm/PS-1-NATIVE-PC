@@ -1,18 +1,20 @@
-# Portable toolchain environment for PS1 Native PC (reuses PS2 portable tools)
+# Portable toolchain environment for PS1 Native PC
 # Dot-source in PowerShell: . .\env.ps1
-$portable = "D:\2. Kerjaan AI\PS 2 NATIVE\ps2-native-recomp\tools\portable"
-if (-not (Test-Path $portable)) {
-    Write-Error "Portable toolchain tidak ditemukan di: $portable"
-    return
+$official = "C:\Users\Ricky Saputra\.local\share\retcomm\toolchains\cmake-clang-v1\1.0.14"
+$ps2Portable = "D:\2. Kerjaan AI\PS 2 NATIVE\ps2-native-recomp\tools\portable"
+
+$parts = @()
+if (Test-Path "$official\bin") {
+    $env:PSXRECOMP_TOOLCHAIN_DIR = $official
+    $parts += "$official\bin"
 }
-$env:Path = (@(
-    "$portable\llvm-mingw\bin",
-    "$portable\cmake\bin",
-    "$portable\ninja",
-    "$portable\python",
-    "$portable\mingit\cmd",
-    "$portable\mingit\usr\bin",
-    "$portable\busybox",
-    $env:Path
-) -join ';')
-Write-Host "PS1 Native toolchain ready (cmake, ninja, clang/llvm-mingw, python, mingit)." -ForegroundColor Cyan
+if (Test-Path $ps2Portable) {
+    $parts += @(
+        "$ps2Portable\mingit\cmd",
+        "$ps2Portable\mingit\usr\bin",
+        "$ps2Portable\busybox"
+    )
+}
+$parts += $env:Path
+$env:Path = ($parts -join ';')
+Write-Host "PS1 Native toolchain ready (cmake-clang-v1 + mingit)." -ForegroundColor Cyan
