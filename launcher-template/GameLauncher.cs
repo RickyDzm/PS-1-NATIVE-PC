@@ -765,7 +765,7 @@ namespace Ps1NativeLauncher
 
             footer.Controls.Add(new Label
             {
-                Text = "Di game:  F10 Menu cepat  |  F5 Simpan cepat  |  Shift+F5 Muat cepat  |  F7 Save State  |  Alt+Enter Layar penuh",
+                Text = "Di game:  F1 Menu cepat  |  F5 Simpan cepat  |  F8 Muat cepat  |  F11 Layar penuh",
                 ForeColor = LTheme.Muted,
                 Font = new Font("Segoe UI", 8.2f),
                 AutoSize = true,
@@ -891,7 +891,7 @@ namespace Ps1NativeLauncher
             AddRowDrop(c2, "Kontroler:", 18, 122, out _ctrlBox, new[] { "DualShock", "Analog", "Digital" }, _settings.controller);
 
             _chkWide = AddChk(c2, "Layar Lebar (16:9)", 412, 125, _settings.widescreen, 155);
-            _chkFull = AddChk(c2, "Layar Penuh (Alt+Enter)", 580, 125, _settings.fullscreen, 175);
+            _chkFull = AddChk(c2, "Layar Penuh (F11)", 580, 125, _settings.fullscreen, 165);
             _chkPgxp = AddChk(c2, "PGXP Anti-Wobble", 18, 160, _settings.pgxp, 168);
             _chkFastCd = AddChk(c2, "Fast CD Loading", 210, 160, _settings.fastCd, 155);
             _chkAudio = AddChk(c2, "Audio Aktif", 412, 160, _settings.audioEnabled, 130);
@@ -1051,10 +1051,10 @@ namespace Ps1NativeLauncher
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 string[][] hotkeys = {
-                    new[] { "F10", "Menu Cepat" },
+                    new[] { "F1", "Menu Cepat" },
                     new[] { "F5", "Simpan Cepat" },
-                    new[] { "Sh+F5", "Muat Cepat" },
-                    new[] { "Alt+Ent", "Layar Penuh" }
+                    new[] { "F8", "Muat Cepat" },
+                    new[] { "F11", "Layar Penuh" }
                 };
                 float hx = 18;
                 foreach (var hk in hotkeys)
@@ -1067,10 +1067,10 @@ namespace Ps1NativeLauncher
                         g.FillPath(cbg, cp);
                         g.DrawPath(cpen, cp);
                     }
-                    DrawKeycap(g, hk[0], hx + 8, 50, 58, _accentA);
+                    DrawKeycap(g, hk[0], hx + 8, 50, 44, _accentA);
                     using (var fl = new Font("Segoe UI", 8.6f, FontStyle.Bold))
                     using (var bl = new SolidBrush(LTheme.Text))
-                        g.DrawString(hk[1], fl, bl, hx + 74, 54);
+                        g.DrawString(hk[1], fl, bl, hx + 60, 54);
                     hx += 196;
                 }
                 using (var dot = new SolidBrush(LTheme.Ok))
@@ -1208,10 +1208,30 @@ namespace Ps1NativeLauncher
             }
         }
 
+        private void EnsureKeyMapIni(string binDir)
+        {
+            if (string.IsNullOrEmpty(binDir) || !Directory.Exists(binDir)) return;
+            string cfgPath = Path.Combine(binDir, "config.ini");
+            if (File.Exists(cfgPath)) return;
+            try
+            {
+                File.WriteAllText(cfgPath,
+                    "[KeyMap]\r\n" +
+                    "OpenLauncher=F1, Ctrl+L, F10\r\n" +
+                    "QuickSave=F5\r\n" +
+                    "QuickLoad=F8, Shift+F5\r\n" +
+                    "Fullscreen=F11, Alt+Return, Ctrl+F\r\n" +
+                    "Rewind=None\r\n",
+                    new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
         private void LaunchRunner()
         {
             SaveSettings();
             string rp = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.runner) ? @"bin\ps1run.exe" : _manifest.runner);
+            EnsureKeyMapIni(Path.GetDirectoryName(rp));
             if (!File.Exists(rp))
             {
                 MessageBox.Show(this, "Executable tidak ditemukan:\n" + rp, "Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
