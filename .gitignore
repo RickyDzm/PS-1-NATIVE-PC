@@ -1,6 +1,10 @@
-# External engine clone & generated game port build trees
+# External engine clone, BIOS dumps & generated game port build trees
 engine/
 ports/
+Bios/
+bios/
+*.BIN
+*.bin
 *_log.txt
 
 # Build outputs & binaries
