@@ -225,8 +225,10 @@ namespace Ps1NativeHub
             Width = 342;
             Height = 266;
             Margin = new Padding(0, 0, 14, 14);
-            BackColor = Color.Transparent;
-            DoubleBuffered = true;
+            BackColor = Ps1Theme.Bg;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+            UpdateStyles();
 
             string bp = Path.Combine(folderPath, "game", "banner.jpg");
             if (!File.Exists(bp)) bp = Path.Combine(folderPath, "game", "banner.png");
@@ -425,6 +427,31 @@ namespace Ps1NativeHub
         }
     }
 
+    internal sealed class BufferedFlowPanel : FlowLayoutPanel
+    {
+        public BufferedFlowPanel()
+        {
+            DoubleBuffered = true;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.ResizeRedraw, true);
+            UpdateStyles();
+        }
+
+        protected override void OnScroll(ScrollEventArgs se)
+        {
+            base.OnScroll(se);
+            Invalidate(true);
+            Update();
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            base.OnMouseWheel(e);
+            Invalidate(true);
+            Update();
+        }
+    }
+
     internal sealed class HubForm : Form
     {
         private const string AppVersion = "v1.3.1";
@@ -436,7 +463,7 @@ namespace Ps1NativeHub
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private HubUserState _state;
 
-        private FlowLayoutPanel _grid;
+        private BufferedFlowPanel _grid;
         private TextBox _searchInput;
         private PillButton _btnAll, _btnFav, _btnInst, _btnUpd, _btnSort, _btnLang;
         private Label _subLbl;
@@ -639,8 +666,8 @@ namespace Ps1NativeHub
             };
             bar.Controls.Add(_btnSort);
 
-            // Grid
-            _grid = new FlowLayoutPanel
+            // Grid (double-buffered + full invalidation on scroll to prevent WinForms BitBlt smear)
+            _grid = new BufferedFlowPanel
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
