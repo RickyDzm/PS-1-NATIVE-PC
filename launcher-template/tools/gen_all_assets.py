@@ -140,6 +140,7 @@ def save_banner_and_icon(raw_bytes: bytes, game_dir: Path, accent: tuple[int, in
     idraw.rounded_rectangle((4, 4, 251, 251), radius=46, outline=(*accent, 255), width=8)
     idraw.rounded_rectangle((10, 10, 245, 245), radius=40, outline=(255, 255, 255, 110), width=2)
 
+    icon_img.save(game_dir / "icon.png", format="PNG", optimize=True)
     icon_img.save(
         game_dir / "icon.ico",
         format="ICO",
