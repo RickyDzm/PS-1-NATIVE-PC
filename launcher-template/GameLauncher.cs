@@ -1524,6 +1524,9 @@ namespace Ps1NativeLauncher
 
             var args = new List<string>();
             args.Add("--no-launcher");
+            string scphBios = Path.Combine(Path.GetDirectoryName(rp) ?? _rootDir, "bios", "SCPH1001.BIN");
+            if (File.Exists(scphBios))
+                args.Add("--bios \"" + scphBios + "\"");
             if (!string.IsNullOrEmpty(_settings.discPath) && File.Exists(_settings.discPath))
                 args.Add("--disc \"" + _settings.discPath + "\"");
             args.Add("--memcard-dir \"" + savesDir + "\"");
@@ -1546,6 +1549,11 @@ namespace Ps1NativeLauncher
                 psi.EnvironmentVariables["PSX_X_LOG_ASYNC"] = "1";
                 psi.EnvironmentVariables["PSX_X_AUDIO_FAST_RESUME"] = "1";
                 psi.EnvironmentVariables["PSX_LOW_LATENCY_INPUT"] = "1";
+                if (File.Exists(scphBios))
+                {
+                    psi.EnvironmentVariables["PSX_BIOS_HLE"] = "1";
+                    psi.EnvironmentVariables["PSX_BIOS_HLE_KEEP_INTRO"] = "0";
+                }
                 _gameProc = Process.Start(psi);
                 StartF1Watcher(savesDir);
             }
