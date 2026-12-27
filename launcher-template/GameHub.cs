@@ -203,371 +203,505 @@ namespace Ps1NativeHub
         }
     }
 
-    internal sealed class HubCard : Panel
+    internal sealed class HubCardItem : IDisposable
     {
+        public const int CardW = 342;
+        public const int CardH = 266;
+
         public CatalogGame Game;
         public string FolderPath;
-        public Image Banner;
-        public Image IconImg;
         public GamePlayStat Stat;
+        public Bitmap CachedBase;
+        public Rectangle Bounds;
+        public Rectangle FavRect;
+        public Rectangle PlayRect;
+        public Rectangle GearRect;
+        public Rectangle FolderRect;
         public Action<CatalogGame> OnPlay;
         public Action<CatalogGame> OnOpenLauncher;
         public Action<CatalogGame> OnOpenFolder;
         public Action<CatalogGame> OnToggleFav;
-        private bool _hover;
+
         private readonly string _appVer;
 
-        public HubCard(CatalogGame g, string folderPath, GamePlayStat stat, string appVer)
+        public HubCardItem(CatalogGame g, string folderPath, GamePlayStat stat, string appVer)
         {
             Game = g;
             FolderPath = folderPath;
             Stat = stat ?? new GamePlayStat();
             _appVer = appVer;
-            Width = 342;
-            Height = 266;
-            Margin = new Padding(0, 0, 14, 14);
-            BackColor = Ps1Theme.Bg;
-            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            UpdateStyles();
-
-            string bp = Path.Combine(folderPath, "game", "banner.jpg");
-            if (!File.Exists(bp)) bp = Path.Combine(folderPath, "game", "banner.png");
-            if (File.Exists(bp))
-            {
-                try { using (var fs = new FileStream(bp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) Banner = new Bitmap(t); } catch { }
-            }
-            string ipPng = Path.Combine(folderPath, "game", "icon.png");
-            string ip = Path.Combine(folderPath, "game", "icon.ico");
-            if (File.Exists(ipPng))
-            {
-                try { using (var fs = new FileStream(ipPng, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) IconImg = new Bitmap(t); } catch { }
-            }
-            else if (File.Exists(ip))
-            {
-                try { using (var ico = new Icon(ip, 64, 64)) IconImg = ico.ToBitmap(); } catch { }
-            }
-
-            BuildControls();
-            MouseEnter += (s, e) => { _hover = true; Invalidate(); };
-            MouseLeave += (s, e) => { _hover = false; Invalidate(); };
+            BuildBaseBitmap();
         }
 
-        private void BuildControls()
+        private Bitmap LoadScaledImage(string path, int w, int h)
         {
-            var btnFav = new PillButton
+            try
             {
-                Text = Stat.favorite ? "\u2605" : "\u2606",
-                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold),
-                ForeColor = Stat.favorite ? Ps1Theme.Gold : Color.White,
-                FillA = Color.FromArgb(185, 11, 15, 26),
-                FillB = Color.FromArgb(185, 11, 15, 26),
-                BorderColor = Color.FromArgb(80, 255, 255, 255),
-                Size = new Size(32, 26),
-                Location = new Point(12, 10)
-            };
-            btnFav.Click += (s, e) => { if (OnToggleFav != null) OnToggleFav(Game); };
-            Controls.Add(btnFav);
-
-            var btnPlay = new PillButton
-            {
-                Text = "MAIN",
-                Font = new Font("Segoe UI", 9.6f, FontStyle.Bold),
-                ForeColor = Color.White,
-                FillA = Game.AccentA,
-                FillB = Game.AccentB,
-                ShowBorder = false,
-                IsPill = false,
-                Radius = 9f,
-                Size = new Size(200, 38),
-                Location = new Point(14, Height - 52)
-            };
-            btnPlay.Click += (s, e) => { if (OnPlay != null) OnPlay(Game); };
-            Controls.Add(btnPlay);
-
-            var btnGear = new PillButton
-            {
-                Text = "\u2699",
-                Font = new Font("Segoe UI", 11.5f),
-                ForeColor = Ps1Theme.Text,
-                FillA = Color.FromArgb(26, 33, 52),
-                FillB = Color.FromArgb(26, 33, 52),
-                BorderColor = Ps1Theme.Border,
-                IsPill = false,
-                Radius = 9f,
-                Size = new Size(38, 38),
-                Location = new Point(222, Height - 52)
-            };
-            btnGear.Click += (s, e) => { if (OnOpenLauncher != null) OnOpenLauncher(Game); };
-            Controls.Add(btnGear);
-
-            var btnFolder = new PillButton
-            {
-                Text = "Folder",
-                Font = new Font("Segoe UI", 8.6f, FontStyle.Bold),
-                ForeColor = Ps1Theme.Text,
-                FillA = Color.FromArgb(26, 33, 52),
-                FillB = Color.FromArgb(26, 33, 52),
-                BorderColor = Ps1Theme.Border,
-                IsPill = false,
-                Radius = 9f,
-                Size = new Size(62, 38),
-                Location = new Point(268, Height - 52)
-            };
-            btnFolder.Click += (s, e) => { if (OnOpenFolder != null) OnOpenFolder(Game); };
-            Controls.Add(btnFolder);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g = e.Graphics;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-
-            var rect = new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f);
-            using (var path = Ps1Theme.RoundRect(rect, 14f))
-            using (var bg = new SolidBrush(_hover ? Ps1Theme.CardHover : Ps1Theme.Card))
-            using (var pen = new Pen(_hover ? Game.AccentA : Ps1Theme.Border, _hover ? 1.5f : 1f))
-            {
-                g.FillPath(bg, path);
-                g.DrawPath(pen, path);
-            }
-
-            // Banner header
-            var bRect = new RectangleF(1, 1, Width - 3, 134);
-            using (var clip = Ps1Theme.RoundTop(bRect, 14f))
-            {
-                g.SetClip(clip);
-                if (Banner != null)
+                using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (var src = Image.FromStream(fs))
                 {
-                    g.DrawImage(Banner, bRect);
-                }
-                else
-                {
-                    using (var lg = new LinearGradientBrush(bRect,
-                        Color.FromArgb(220, Game.AccentA.R / 2, Game.AccentA.G / 2, Game.AccentA.B / 2),
-                        Color.FromArgb(240, 14, 18, 30), 22f))
-                        g.FillRectangle(lg, bRect);
-                    // Subtle radial accent glow
-                    using (var gp = new GraphicsPath())
+                    var dst = new Bitmap(w, h);
+                    using (var g = Graphics.FromImage(dst))
                     {
-                        gp.AddEllipse(Width - 180, -30, 220, 180);
-                        using (var pgb = new PathGradientBrush(gp))
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.SmoothingMode = SmoothingMode.AntiAlias;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.DrawImage(src, 0, 0, w, h);
+                    }
+                    return dst;
+                }
+            }
+            catch { return null; }
+        }
+
+        private void BuildBaseBitmap()
+        {
+            var bmp = new Bitmap(CardW, CardH);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Ps1Theme.Bg);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+                var rect = new RectangleF(0.5f, 0.5f, CardW - 2f, CardH - 2f);
+                using (var path = Ps1Theme.RoundRect(rect, 14f))
+                using (var bg = new SolidBrush(Ps1Theme.Card))
+                    g.FillPath(bg, path);
+
+                // Banner header (pre-scaled once, zero per-frame resize!)
+                Bitmap banner = null;
+                string bp = Path.Combine(FolderPath, "game", "banner.jpg");
+                if (!File.Exists(bp)) bp = Path.Combine(FolderPath, "game", "banner.png");
+                if (File.Exists(bp)) banner = LoadScaledImage(bp, CardW - 2, 134);
+
+                var bRect = new RectangleF(1, 1, CardW - 3, 134);
+                using (var clip = Ps1Theme.RoundTop(bRect, 14f))
+                {
+                    g.SetClip(clip);
+                    if (banner != null)
+                    {
+                        g.DrawImageUnscaled(banner, 1, 1);
+                        banner.Dispose();
+                    }
+                    else
+                    {
+                        using (var lg = new LinearGradientBrush(bRect,
+                            Color.FromArgb(220, Game.AccentA.R / 2, Game.AccentA.G / 2, Game.AccentA.B / 2),
+                            Color.FromArgb(240, 14, 18, 30), 22f))
+                            g.FillRectangle(lg, bRect);
+                        using (var gp = new GraphicsPath())
                         {
-                            pgb.CenterColor = Color.FromArgb(95, Game.AccentB);
-                            pgb.SurroundColors = new Color[] { Color.Transparent };
-                            g.FillPath(pgb, gp);
+                            gp.AddEllipse(CardW - 180, -30, 220, 180);
+                            using (var pgb = new PathGradientBrush(gp))
+                            {
+                                pgb.CenterColor = Color.FromArgb(95, Game.AccentB);
+                                pgb.SurroundColors = new Color[] { Color.Transparent };
+                                g.FillPath(pgb, gp);
+                            }
+                        }
+                        using (var pen = new Pen(Color.FromArgb(30, 255, 255, 255), 1.6f))
+                        {
+                            int x0 = CardW - 160, y0 = 56;
+                            g.DrawPolygon(pen, new PointF[] { new PointF(x0 + 14, y0), new PointF(x0 + 28, y0 + 24), new PointF(x0, y0 + 24) });
+                            g.DrawEllipse(pen, x0 + 40, y0 + 1, 22, 22);
+                            g.DrawLine(pen, x0 + 78, y0 + 2, x0 + 98, y0 + 22);
+                            g.DrawLine(pen, x0 + 98, y0 + 2, x0 + 78, y0 + 22);
+                            g.DrawRectangle(pen, x0 + 112, y0 + 1, 22, 22);
                         }
                     }
-                    // Subtle PS1 geometric shapes
-                    using (var pen = new Pen(Color.FromArgb(30, 255, 255, 255), 1.6f))
-                    {
-                        int x0 = Width - 160, y0 = 56;
-                        g.DrawPolygon(pen, new PointF[] { new PointF(x0 + 14, y0), new PointF(x0 + 28, y0 + 24), new PointF(x0, y0 + 24) });
-                        g.DrawEllipse(pen, x0 + 40, y0 + 1, 22, 22);
-                        g.DrawLine(pen, x0 + 78, y0 + 2, x0 + 98, y0 + 22);
-                        g.DrawLine(pen, x0 + 98, y0 + 2, x0 + 78, y0 + 22);
-                        g.DrawRectangle(pen, x0 + 112, y0 + 1, 22, 22);
-                    }
-                }
-                using (var fade = new LinearGradientBrush(new Rectangle(0, 62, Width, 74),
-                    Color.FromArgb(0, 20, 26, 42), Color.FromArgb(250, 20, 26, 42), 90f))
-                    g.FillRectangle(fade, 0, 62, Width, 74);
-                g.ResetClip();
-            }
-
-            // Status pill top-right
-            string badge = _appVer + (Game.HasDisc ? " \u00B7 DISC \u2713" : " \u00B7 NO DISC");
-            Color badgeCol = Game.HasDisc ? Ps1Theme.Ok : Ps1Theme.Gold;
-            var bPill = new RectangleF(Width - 118, 10, 106, 24);
-            using (var bp = Ps1Theme.Pill(bPill))
-            using (var br = new SolidBrush(Color.FromArgb(200, 11, 15, 26)))
-            using (var pen = new Pen(Color.FromArgb(90, badgeCol), 1f))
-            {
-                g.FillPath(br, bp);
-                g.DrawPath(pen, bp);
-            }
-            using (var f = new Font("Segoe UI", 7.4f, FontStyle.Bold))
-            using (var tb = new SolidBrush(badgeCol))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(badge, f, tb, bPill, sf);
-
-            // Overlapping game icon badge bottom-left of banner
-            var iRect = new RectangleF(14, 86, 56, 56);
-            using (var ip = Ps1Theme.RoundRect(iRect, 12f))
-            using (var ibg = new LinearGradientBrush(iRect, Game.AccentA, Game.AccentB, 45f))
-            using (var ipen = new Pen(Color.FromArgb(200, 255, 255, 255), 1.6f))
-            {
-                if (IconImg != null)
-                {
-                    g.SetClip(ip);
-                    g.DrawImage(IconImg, iRect);
+                    using (var fade = new LinearGradientBrush(new Rectangle(0, 62, CardW, 74),
+                        Color.FromArgb(0, 20, 26, 42), Color.FromArgb(250, 20, 26, 42), 90f))
+                        g.FillRectangle(fade, 0, 62, CardW, 74);
                     g.ResetClip();
                 }
-                else
+
+                // Status pill top-right
+                string badge = _appVer + (Game.HasDisc ? " \u00B7 DISC \u2713" : " \u00B7 NO DISC");
+                Color badgeCol = Game.HasDisc ? Ps1Theme.Ok : Ps1Theme.Gold;
+                var bPill = new RectangleF(CardW - 118, 10, 106, 24);
+                using (var bpPath = Ps1Theme.Pill(bPill))
+                using (var br = new SolidBrush(Color.FromArgb(200, 11, 15, 26)))
+                using (var pen = new Pen(Color.FromArgb(90, badgeCol), 1f))
                 {
-                    g.FillPath(ibg, ip);
-                    using (var fInit = new Font("Segoe UI", Game.Initials.Length > 2 ? 12.5f : 15f, FontStyle.Bold))
-                    using (var bInit = new SolidBrush(Color.White))
-                    using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                        g.DrawString(Game.Initials, fInit, bInit, iRect, sf);
+                    g.FillPath(br, bpPath);
+                    g.DrawPath(pen, bpPath);
                 }
-                g.DrawPath(ipen, ip);
+                using (var f = new Font("Segoe UI", 7.4f, FontStyle.Bold))
+                using (var tb = new SolidBrush(badgeCol))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString(badge, f, tb, bPill, sf);
+
+                // Overlapping distinct game icon bottom-left of banner
+                Bitmap iconBmp = null;
+                string ipPng = Path.Combine(FolderPath, "game", "icon.png");
+                string ipIco = Path.Combine(FolderPath, "game", "icon.ico");
+                if (File.Exists(ipPng)) iconBmp = LoadScaledImage(ipPng, 56, 56);
+                else if (File.Exists(ipIco))
+                {
+                    try { using (var ico = new Icon(ipIco, 64, 64)) using (var t = ico.ToBitmap()) iconBmp = new Bitmap(t, 56, 56); } catch { }
+                }
+
+                var iRect = new RectangleF(14, 86, 56, 56);
+                using (var ip = Ps1Theme.RoundRect(iRect, 12f))
+                using (var ibg = new LinearGradientBrush(iRect, Game.AccentA, Game.AccentB, 45f))
+                using (var ipen = new Pen(Color.FromArgb(200, 255, 255, 255), 1.6f))
+                {
+                    if (iconBmp != null)
+                    {
+                        g.SetClip(ip);
+                        g.DrawImageUnscaled(iconBmp, 14, 86);
+                        g.ResetClip();
+                        iconBmp.Dispose();
+                    }
+                    else
+                    {
+                        g.FillPath(ibg, ip);
+                        using (var fInit = new Font("Segoe UI", Game.Initials.Length > 2 ? 12.5f : 15f, FontStyle.Bold))
+                        using (var bInit = new SolidBrush(Color.White))
+                        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString(Game.Initials, fInit, bInit, iRect, sf);
+                    }
+                    g.DrawPath(ipen, ip);
+                }
+
+                // Title & meta
+                using (var fTitle = new Font("Segoe UI", 11.2f, FontStyle.Bold))
+                using (var bTitle = new SolidBrush(Ps1Theme.Text))
+                using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(Game.Title, fTitle, bTitle, new RectangleF(14, 152, CardW - 28, 24), sf);
+
+                string meta = Game.Serial + "  \u00B7  " + Game.CheatCount + " cheat  \u00B7  " + Game.StateCount + " state";
+                using (var fMeta = new Font("Segoe UI", 8.2f))
+                using (var bMeta = new SolidBrush(Ps1Theme.Muted))
+                    g.DrawString(meta, fMeta, bMeta, 14, 180);
             }
+            CachedBase = bmp;
+        }
 
-            // Title & meta
-            using (var fTitle = new Font("Segoe UI", 11.2f, FontStyle.Bold))
-            using (var bTitle = new SolidBrush(Ps1Theme.Text))
-            using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                g.DrawString(Game.Title, fTitle, bTitle, new RectangleF(14, 152, Width - 28, 24), sf);
-
-            string meta = Game.Serial + "  \u00B7  " + Game.CheatCount + " cheat  \u00B7  " + Game.StateCount + " state";
-            using (var fMeta = new Font("Segoe UI", 8.2f))
-            using (var bMeta = new SolidBrush(Ps1Theme.Muted))
-                g.DrawString(meta, fMeta, bMeta, 14, 180);
+        public void Dispose()
+        {
+            if (CachedBase != null)
+            {
+                CachedBase.Dispose();
+                CachedBase = null;
+            }
         }
     }
 
-    internal sealed class SmoothCardGrid : Panel
+    internal sealed class SmoothCardGrid : Control
     {
-        [DllImport("user32.dll")]
-        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        [DllImport("user32.dll")]
-        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
-        private const int WM_SETREDRAW = 0x000B;
-        private const uint RDW_INVALIDATE = 0x0001;
-        private const uint RDW_ALLCHILDREN = 0x0080;
-        private const uint RDW_UPDATENOW = 0x0100;
-        private const uint RDW_ERASE = 0x0004;
+        private const int BtnNone = 0;
+        private const int BtnFav = 1;
+        private const int BtnPlay = 2;
+        private const int BtnGear = 3;
+        private const int BtnFolder = 4;
 
-        private readonly List<HubCard> _cards = new List<HubCard>();
+        private readonly List<HubCardItem> _cards = new List<HubCardItem>();
         private readonly VScrollBar _vbar;
         private int _scrollY;
         private int _contentHeight;
-        private int _lastCols = -1;
+        private int _cols = 1;
+        private int _hoverIdx = -1;
+        private int _hoverBtn = BtnNone;
+        private int _downIdx = -1;
+        private int _downBtn = BtnNone;
+        private bool _inLayout;
+
+        private readonly Font _fontFav = new Font("Segoe UI", 10.5f, FontStyle.Bold);
+        private readonly Font _fontPlay = new Font("Segoe UI", 9.6f, FontStyle.Bold);
+        private readonly Font _fontGear = new Font("Segoe UI", 11.5f);
+        private readonly Font _fontFolder = new Font("Segoe UI", 8.6f, FontStyle.Bold);
+        private readonly StringFormat _sfCenter = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
 
         public SmoothCardGrid()
         {
-            DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
             UpdateStyles();
             BackColor = Ps1Theme.Bg;
-            AutoScroll = false;
 
             _vbar = new VScrollBar
             {
                 Dock = DockStyle.Right,
                 Width = 16,
                 Visible = false,
-                SmallChange = 40,
+                SmallChange = 48,
                 LargeChange = 260
             };
             _vbar.Scroll += (s, e) =>
             {
-                _scrollY = e.NewValue;
-                RepositionCards();
+                if (e.NewValue != _scrollY)
+                {
+                    _scrollY = e.NewValue;
+                    UpdateCardBounds();
+                    Invalidate();
+                }
             };
             Controls.Add(_vbar);
         }
 
-        public void SetCards(List<HubCard> cards)
+        public void SetCards(List<HubCardItem> cards)
         {
-            if (IsHandleCreated) SendMessage(Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
-            foreach (var old in _cards)
-            {
-                Controls.Remove(old);
-                old.Dispose();
-            }
+            foreach (var old in _cards) old.Dispose();
             _cards.Clear();
+            _cards.AddRange(cards);
             _scrollY = 0;
-            _lastCols = -1;
-            foreach (var c in cards)
-            {
-                _cards.Add(c);
-                Controls.Add(c);
-            }
-            _vbar.BringToFront();
+            _hoverIdx = -1;
+            _hoverBtn = BtnNone;
+            _downIdx = -1;
+            _downBtn = BtnNone;
             LayoutGrid();
-            if (IsHandleCreated)
-            {
-                SendMessage(Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
-                RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
-            }
+            Invalidate();
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e)
+        {
+            // No-op: OnPaint paints the entire surface atomically into the back buffer.
         }
 
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
             LayoutGrid();
+            Invalidate();
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             if (!_vbar.Visible) return;
             int max = Math.Max(0, _vbar.Maximum - _vbar.LargeChange + 1);
-            int next = _scrollY - (e.Delta > 0 ? 96 : -96);
+            int next = _scrollY - (e.Delta > 0 ? 112 : -112);
             if (next < 0) next = 0;
             if (next > max) next = max;
             if (next != _scrollY)
             {
                 _scrollY = next;
                 _vbar.Value = next;
-                RepositionCards();
+                UpdateCardBounds();
+                Invalidate();
             }
         }
 
         private void LayoutGrid()
         {
-            if (_cards.Count == 0) { _vbar.Visible = false; return; }
-            int cw = 342, ch = 266, gap = 14, padX = 22, padY = 12;
-            int availW = Math.Max(cw + padX * 2, ClientSize.Width - (_vbar.Visible ? _vbar.Width : 0) - padX * 2);
-            int cols = Math.Max(1, (availW + gap) / (cw + gap));
-            int rows = (_cards.Count + cols - 1) / cols;
-            _contentHeight = padY * 2 + rows * ch + Math.Max(0, rows - 1) * gap;
-            int maxScroll = Math.Max(0, _contentHeight - ClientSize.Height);
-            _vbar.Visible = maxScroll > 0;
-            if (_vbar.Visible)
+            if (_inLayout) return;
+            _inLayout = true;
+            try
             {
-                _vbar.Minimum = 0;
-                _vbar.LargeChange = Math.Max(1, ClientSize.Height);
-                _vbar.Maximum = Math.Max(0, _contentHeight - 1);
-                if (_scrollY > maxScroll) _scrollY = maxScroll;
-                _vbar.Value = Math.Min(_vbar.Maximum - _vbar.LargeChange + 1, Math.Max(0, _scrollY));
+                if (_cards.Count == 0)
+                {
+                    _vbar.Visible = false;
+                    _scrollY = 0;
+                    _cols = 1;
+                    return;
+                }
+                int cw = HubCardItem.CardW, ch = HubCardItem.CardH, gap = 14, padX = 22, padY = 12;
+                int availW = Math.Max(cw, ClientSize.Width - _vbar.Width - padX * 2);
+                _cols = Math.Max(1, (availW + gap) / (cw + gap));
+                int rows = (_cards.Count + _cols - 1) / _cols;
+                _contentHeight = padY * 2 + rows * ch + Math.Max(0, rows - 1) * gap;
+                int maxScroll = Math.Max(0, _contentHeight - ClientSize.Height);
+                bool needBar = maxScroll > 0;
+                if (_vbar.Visible != needBar) _vbar.Visible = needBar;
+                if (needBar)
+                {
+                    int large = Math.Max(1, ClientSize.Height);
+                    _vbar.Minimum = 0;
+                    _vbar.Maximum = Math.Max(large, _contentHeight - 1);
+                    _vbar.LargeChange = large;
+                    if (_scrollY > maxScroll) _scrollY = maxScroll;
+                    if (_scrollY < 0) _scrollY = 0;
+                    int valMax = Math.Max(0, _vbar.Maximum - _vbar.LargeChange + 1);
+                    _vbar.Value = Math.Min(valMax, _scrollY);
+                }
+                else
+                {
+                    _scrollY = 0;
+                }
+                UpdateCardBounds();
             }
-            else
+            finally
             {
-                _scrollY = 0;
+                _inLayout = false;
             }
-            _lastCols = cols;
-            RepositionCards();
         }
 
-        private void RepositionCards()
+        private void UpdateCardBounds()
         {
-            if (_cards.Count == 0 || _lastCols <= 0) return;
-            int cw = 342, ch = 266, gap = 14, padX = 22, padY = 12;
-            int totalGridW = _lastCols * cw + (_lastCols - 1) * gap;
+            int cw = HubCardItem.CardW, ch = HubCardItem.CardH, gap = 14, padX = 22, padY = 12;
+            int totalGridW = _cols * cw + (_cols - 1) * gap;
             int viewW = ClientSize.Width - (_vbar.Visible ? _vbar.Width : 0);
             int startX = Math.Max(padX, (viewW - totalGridW) / 2);
 
-            if (IsHandleCreated) SendMessage(Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
             for (int i = 0; i < _cards.Count; i++)
             {
-                int r = i / _lastCols;
-                int col = i % _lastCols;
+                int r = i / _cols;
+                int col = i % _cols;
                 int x = startX + col * (cw + gap);
                 int y = padY + r * (ch + gap) - _scrollY;
-                bool vis = (y + ch >= -20) && (y <= ClientSize.Height + 20);
                 var c = _cards[i];
-                if (c.Location.X != x || c.Location.Y != y) c.Location = new Point(x, y);
-                if (c.Visible != vis) c.Visible = vis;
+                c.Bounds = new Rectangle(x, y, cw, ch);
+                c.FavRect = new Rectangle(x + 12, y + 10, 32, 26);
+                c.PlayRect = new Rectangle(x + 14, y + ch - 52, 200, 38);
+                c.GearRect = new Rectangle(x + 222, y + ch - 52, 38, 38);
+                c.FolderRect = new Rectangle(x + 268, y + ch - 52, 62, 38);
             }
-            if (IsHandleCreated)
+        }
+
+        private void HitTest(Point pt, out int idx, out int btn)
+        {
+            idx = -1;
+            btn = BtnNone;
+            for (int i = 0; i < _cards.Count; i++)
             {
-                SendMessage(Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
-                RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+                var c = _cards[i];
+                if (c.Bounds.Bottom < 0 || c.Bounds.Top > ClientSize.Height) continue;
+                if (!c.Bounds.Contains(pt)) continue;
+                idx = i;
+                if (c.FavRect.Contains(pt)) btn = BtnFav;
+                else if (c.PlayRect.Contains(pt)) btn = BtnPlay;
+                else if (c.GearRect.Contains(pt)) btn = BtnGear;
+                else if (c.FolderRect.Contains(pt)) btn = BtnFolder;
+                return;
             }
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int idx, btn;
+            HitTest(e.Location, out idx, out btn);
+            if (idx != _hoverIdx || btn != _hoverBtn)
+            {
+                _hoverIdx = idx;
+                _hoverBtn = btn;
+                Cursor = btn != BtnNone ? Cursors.Hand : Cursors.Default;
+                Invalidate();
+            }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (_hoverIdx != -1 || _hoverBtn != BtnNone)
+            {
+                _hoverIdx = -1;
+                _hoverBtn = BtnNone;
+                _downIdx = -1;
+                _downBtn = BtnNone;
+                Cursor = Cursors.Default;
+                Invalidate();
+            }
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            Focus();
+            int idx, btn;
+            HitTest(e.Location, out idx, out btn);
+            _downIdx = idx;
+            _downBtn = btn;
+            if (btn != BtnNone) Invalidate();
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            int idx, btn;
+            HitTest(e.Location, out idx, out btn);
+            int dIdx = _downIdx, dBtn = _downBtn;
+            _downIdx = -1;
+            _downBtn = BtnNone;
+            if (dBtn != BtnNone) Invalidate();
+
+            if (idx >= 0 && idx == dIdx && btn == dBtn && btn != BtnNone)
+            {
+                var c = _cards[idx];
+                if (btn == BtnFav && c.OnToggleFav != null) c.OnToggleFav(c.Game);
+                else if (btn == BtnPlay && c.OnPlay != null) c.OnPlay(c.Game);
+                else if (btn == BtnGear && c.OnOpenLauncher != null) c.OnOpenLauncher(c.Game);
+                else if (btn == BtnFolder && c.OnOpenFolder != null) c.OnOpenFolder(c.Game);
+            }
+            base.OnMouseUp(e);
+        }
+
+        private void DrawCardButton(Graphics g, Rectangle rect, string text, Font font, Color fg, Color fillA, Color fillB,
+            bool showBorder, Color borderCol, bool isPill, float radius, bool hover, bool down)
+        {
+            var r = new RectangleF(rect.X + 0.5f, rect.Y + 0.5f, rect.Width - 1f, rect.Height - 1f);
+            Color cA = down ? ControlPaint.Dark(fillA, 0.12f) : (hover ? ControlPaint.Light(fillA, 0.16f) : fillA);
+            Color cB = down ? ControlPaint.Dark(fillB, 0.12f) : (hover ? ControlPaint.Light(fillB, 0.16f) : fillB);
+            using (var path = isPill ? Ps1Theme.Pill(r) : Ps1Theme.RoundRect(r, radius))
+            using (var lg = new LinearGradientBrush(r, cA, cB, 0f))
+            {
+                g.FillPath(lg, path);
+                if (showBorder)
+                    using (var pen = new Pen(hover ? Ps1Theme.BorderHover : borderCol, 1f))
+                        g.DrawPath(pen, path);
+            }
+            using (var tb = new SolidBrush(fg))
+                g.DrawString(text, font, tb, r, _sfCenter);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Ps1Theme.Bg);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            int viewH = ClientSize.Height;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                var c = _cards[i];
+                if (c.Bounds.Bottom < 0 || c.Bounds.Top > viewH) continue;
+
+                if (c.CachedBase != null)
+                    g.DrawImageUnscaled(c.CachedBase, c.Bounds.X, c.Bounds.Y);
+
+                bool isCardHover = (i == _hoverIdx);
+                var borderRect = new RectangleF(c.Bounds.X + 0.5f, c.Bounds.Y + 0.5f, c.Bounds.Width - 2f, c.Bounds.Height - 2f);
+                using (var path = Ps1Theme.RoundRect(borderRect, 14f))
+                using (var pen = new Pen(isCardHover ? c.Game.AccentA : Ps1Theme.Border, isCardHover ? 1.5f : 1f))
+                    g.DrawPath(pen, path);
+
+                // Buttons
+                DrawCardButton(g, c.FavRect, c.Stat.favorite ? "\u2605" : "\u2606", _fontFav,
+                    c.Stat.favorite ? Ps1Theme.Gold : Color.White,
+                    Color.FromArgb(185, 11, 15, 26), Color.FromArgb(185, 11, 15, 26),
+                    true, Color.FromArgb(80, 255, 255, 255), true, 12f,
+                    isCardHover && _hoverBtn == BtnFav, i == _downIdx && _downBtn == BtnFav);
+
+                DrawCardButton(g, c.PlayRect, "MAIN", _fontPlay, Color.White,
+                    c.Game.AccentA, c.Game.AccentB,
+                    false, Color.Empty, false, 9f,
+                    isCardHover && _hoverBtn == BtnPlay, i == _downIdx && _downBtn == BtnPlay);
+
+                Color darkBtn = Color.FromArgb(26, 33, 52);
+                DrawCardButton(g, c.GearRect, "\u2699", _fontGear, Ps1Theme.Text,
+                    darkBtn, darkBtn, true, Ps1Theme.Border, false, 9f,
+                    isCardHover && _hoverBtn == BtnGear, i == _downIdx && _downBtn == BtnGear);
+
+                DrawCardButton(g, c.FolderRect, "Folder", _fontFolder, Ps1Theme.Text,
+                    darkBtn, darkBtn, true, Ps1Theme.Border, false, 9f,
+                    isCardHover && _hoverBtn == BtnFolder, i == _downIdx && _downBtn == BtnFolder);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                foreach (var c in _cards) c.Dispose();
+                _cards.Clear();
+                _fontFav.Dispose();
+                _fontPlay.Dispose();
+                _fontGear.Dispose();
+                _fontFolder.Dispose();
+                _sfCenter.Dispose();
+            }
+            base.Dispose(disposing);
         }
     }
 
@@ -930,13 +1064,13 @@ namespace Ps1NativeHub
                 return string.Compare(x.Title, y.Title, StringComparison.OrdinalIgnoreCase);
             });
 
-            var cards = new List<HubCard>();
+            var cards = new List<HubCardItem>();
             foreach (var g in filtered)
             {
                 string folder = Path.Combine(_gamesDir, g.FolderName);
                 GamePlayStat st;
                 _state.stats.TryGetValue(g.Slug, out st);
-                var card = new HubCard(g, folder, st, AppVersion);
+                var card = new HubCardItem(g, folder, st, AppVersion);
                 card.OnPlay = x => LaunchGame(x, false);
                 card.OnOpenLauncher = x => LaunchGame(x, true);
                 card.OnOpenFolder = x => { try { Process.Start("explorer.exe", Path.Combine(_gamesDir, x.FolderName)); } catch { } };
