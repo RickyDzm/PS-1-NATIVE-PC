@@ -7,6 +7,7 @@ using System.Drawing.Text;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -427,28 +428,146 @@ namespace Ps1NativeHub
         }
     }
 
-    internal sealed class BufferedFlowPanel : FlowLayoutPanel
+    internal sealed class SmoothCardGrid : Panel
     {
-        public BufferedFlowPanel()
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+        private const int WM_SETREDRAW = 0x000B;
+        private const uint RDW_INVALIDATE = 0x0001;
+        private const uint RDW_ALLCHILDREN = 0x0080;
+        private const uint RDW_UPDATENOW = 0x0100;
+        private const uint RDW_ERASE = 0x0004;
+
+        private readonly List<HubCard> _cards = new List<HubCard>();
+        private readonly VScrollBar _vbar;
+        private int _scrollY;
+        private int _contentHeight;
+        private int _lastCols = -1;
+
+        public SmoothCardGrid()
         {
             DoubleBuffered = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.ResizeRedraw, true);
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             UpdateStyles();
+            BackColor = Ps1Theme.Bg;
+            AutoScroll = false;
+
+            _vbar = new VScrollBar
+            {
+                Dock = DockStyle.Right,
+                Width = 16,
+                Visible = false,
+                SmallChange = 40,
+                LargeChange = 260
+            };
+            _vbar.Scroll += (s, e) =>
+            {
+                _scrollY = e.NewValue;
+                RepositionCards();
+            };
+            Controls.Add(_vbar);
         }
 
-        protected override void OnScroll(ScrollEventArgs se)
+        public void SetCards(List<HubCard> cards)
         {
-            base.OnScroll(se);
-            Invalidate(true);
-            Update();
+            if (IsHandleCreated) SendMessage(Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            foreach (var old in _cards)
+            {
+                Controls.Remove(old);
+                old.Dispose();
+            }
+            _cards.Clear();
+            _scrollY = 0;
+            _lastCols = -1;
+            foreach (var c in cards)
+            {
+                _cards.Add(c);
+                Controls.Add(c);
+            }
+            _vbar.BringToFront();
+            LayoutGrid();
+            if (IsHandleCreated)
+            {
+                SendMessage(Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
+                RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
+        }
+
+        protected override void OnResize(EventArgs e)
+        {
+            base.OnResize(e);
+            LayoutGrid();
         }
 
         protected override void OnMouseWheel(MouseEventArgs e)
         {
-            base.OnMouseWheel(e);
-            Invalidate(true);
-            Update();
+            if (!_vbar.Visible) return;
+            int max = Math.Max(0, _vbar.Maximum - _vbar.LargeChange + 1);
+            int next = _scrollY - (e.Delta > 0 ? 96 : -96);
+            if (next < 0) next = 0;
+            if (next > max) next = max;
+            if (next != _scrollY)
+            {
+                _scrollY = next;
+                _vbar.Value = next;
+                RepositionCards();
+            }
+        }
+
+        private void LayoutGrid()
+        {
+            if (_cards.Count == 0) { _vbar.Visible = false; return; }
+            int cw = 342, ch = 266, gap = 14, padX = 22, padY = 12;
+            int availW = Math.Max(cw + padX * 2, ClientSize.Width - (_vbar.Visible ? _vbar.Width : 0) - padX * 2);
+            int cols = Math.Max(1, (availW + gap) / (cw + gap));
+            int rows = (_cards.Count + cols - 1) / cols;
+            _contentHeight = padY * 2 + rows * ch + Math.Max(0, rows - 1) * gap;
+            int maxScroll = Math.Max(0, _contentHeight - ClientSize.Height);
+            _vbar.Visible = maxScroll > 0;
+            if (_vbar.Visible)
+            {
+                _vbar.Minimum = 0;
+                _vbar.LargeChange = Math.Max(1, ClientSize.Height);
+                _vbar.Maximum = Math.Max(0, _contentHeight - 1);
+                if (_scrollY > maxScroll) _scrollY = maxScroll;
+                _vbar.Value = Math.Min(_vbar.Maximum - _vbar.LargeChange + 1, Math.Max(0, _scrollY));
+            }
+            else
+            {
+                _scrollY = 0;
+            }
+            _lastCols = cols;
+            RepositionCards();
+        }
+
+        private void RepositionCards()
+        {
+            if (_cards.Count == 0 || _lastCols <= 0) return;
+            int cw = 342, ch = 266, gap = 14, padX = 22, padY = 12;
+            int totalGridW = _lastCols * cw + (_lastCols - 1) * gap;
+            int viewW = ClientSize.Width - (_vbar.Visible ? _vbar.Width : 0);
+            int startX = Math.Max(padX, (viewW - totalGridW) / 2);
+
+            if (IsHandleCreated) SendMessage(Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero);
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                int r = i / _lastCols;
+                int col = i % _lastCols;
+                int x = startX + col * (cw + gap);
+                int y = padY + r * (ch + gap) - _scrollY;
+                bool vis = (y + ch >= -20) && (y <= ClientSize.Height + 20);
+                var c = _cards[i];
+                if (c.Location.X != x || c.Location.Y != y) c.Location = new Point(x, y);
+                if (c.Visible != vis) c.Visible = vis;
+            }
+            if (IsHandleCreated)
+            {
+                SendMessage(Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
+                RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            }
         }
     }
 
@@ -463,7 +582,7 @@ namespace Ps1NativeHub
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private HubUserState _state;
 
-        private BufferedFlowPanel _grid;
+        private SmoothCardGrid _grid;
         private TextBox _searchInput;
         private PillButton _btnAll, _btnFav, _btnInst, _btnUpd, _btnSort, _btnLang;
         private Label _subLbl;
@@ -666,12 +785,10 @@ namespace Ps1NativeHub
             };
             bar.Controls.Add(_btnSort);
 
-            // Grid (double-buffered + full invalidation on scroll to prevent WinForms BitBlt smear)
-            _grid = new BufferedFlowPanel
+            // Grid (custom manual-scroll grid with WM_SETREDRAW + RedrawWindow — zero tearing!)
+            _grid = new SmoothCardGrid
             {
                 Dock = DockStyle.Fill,
-                AutoScroll = true,
-                Padding = new Padding(22, 6, 8, 16),
                 BackColor = Ps1Theme.Bg
             };
             Controls.Add(_grid);
@@ -813,8 +930,7 @@ namespace Ps1NativeHub
                 return string.Compare(x.Title, y.Title, StringComparison.OrdinalIgnoreCase);
             });
 
-            _grid.SuspendLayout();
-            _grid.Controls.Clear();
+            var cards = new List<HubCard>();
             foreach (var g in filtered)
             {
                 string folder = Path.Combine(_gamesDir, g.FolderName);
@@ -831,9 +947,9 @@ namespace Ps1NativeHub
                     SaveState();
                     RenderGames();
                 };
-                _grid.Controls.Add(card);
+                cards.Add(card);
             }
-            _grid.ResumeLayout();
+            _grid.SetCards(cards);
         }
 
         private void LaunchGame(CatalogGame g, bool forceLauncher)
