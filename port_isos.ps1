@@ -131,9 +131,10 @@ print(t['id'].upper())
         if (-not $exe) { throw "No built .exe found" }
 
         # 6. Package into Games\<folderName>\
-        New-Item -ItemType Directory -Force "$gDir\bin", "$gDir\game", "$gDir\saves" | Out-Null
+        New-Item -ItemType Directory -Force "$gDir\bin\bios", "$gDir\game", "$gDir\saves" | Out-Null
         Copy-Item -Force $exe.FullName "$gDir\bin\ps1run.exe"
         Copy-Item -Force "$Engine\recompiler\build\libchdr.dll" "$gDir\bin\libchdr.dll"
+        Copy-Item -Force "$Engine\bios\openbios.bin" "$gDir\bin\bios\openbios.bin"
         Copy-Item -Force "$Tpl\creator_logo.png" "$gDir\game\creator_logo.png"
         Copy-Item -Force "$Tpl\creator_logo.png" "$gDir\creator_logo.png"
 
