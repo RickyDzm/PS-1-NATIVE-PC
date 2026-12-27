@@ -1526,6 +1526,10 @@ namespace Ps1NativeLauncher
                 };
                 int sc = _settings.scale >= 1 && _settings.scale <= 4 ? _settings.scale : 2;
                 psi.EnvironmentVariables["PSX_INTERNAL_RESOLUTION"] = sc + "x";
+                psi.EnvironmentVariables["PSX_VSYNC"] = "0";
+                psi.EnvironmentVariables["PSX_X_LOG_ASYNC"] = "1";
+                psi.EnvironmentVariables["PSX_X_AUDIO_FAST_RESUME"] = "1";
+                psi.EnvironmentVariables["PSX_LOW_LATENCY_INPUT"] = "1";
                 Process.Start(psi);
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
