@@ -1,0 +1,24 @@
+# External engine clone (clone via git clone --recursive https://github.com/RetroPortingToolKit/psxrecomp.git engine/psxrecomp)
+engine/
+
+# Build outputs & binaries
+*.exe
+*.dll
+*.obj
+*.pdb
+*.zip
+*.tmp
+
+# Runtime / user state
+.hub_*.json
+.launcher_update_cache.json
+launcher_settings.json
+saves/
+memcards/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+__pycache__/
+*.pyc
