@@ -18,6 +18,8 @@ $Utf8 = New-Object System.Text.UTF8Encoding($false)
 
 $env:PSXRECOMP_TOOLCHAIN_DIR = $Tc
 $env:PSXRECOMP_LIBCHDR = "$Engine/recompiler/build/libchdr.dll"
+$env:ZLIB_ROOT = "$Tc/deps"
+$env:CMAKE_PREFIX_PATH = "$Tc/deps"
 $env:Path = "$Tc/bin;$env:Path"
 $env:CMAKE_BUILD_PARALLEL_LEVEL = "8"
 
@@ -103,9 +105,14 @@ print(t['id'].upper())
         $serial = (python -c $pyDiag).Trim()
         if ([string]::IsNullOrWhiteSpace($serial)) { $serial = "SLUS-00000" }
 
-        # 3. Generate C code from game executable
-        python "$Engine\psxrecomp_cli.py" generate --project-root $port --config game.toml --disc $f.FullName
-        if ($LASTEXITCODE -ne 0) { throw "generate failed ($LASTEXITCODE)" }
+        # 3. Generate C code from game executable (skip if already generated)
+        $hasGen = (Test-Path "$port\build\generated\game") -and ((Get-ChildItem "$port\build\generated\game" -Filter "*_dispatch.c" -ErrorAction SilentlyContinue).Count -gt 0)
+        if (-not $hasGen) {
+            python "$Engine\psxrecomp_cli.py" generate --project-root $port --config "$port\game.toml" --disc $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "generate failed ($LASTEXITCODE)" }
+        } else {
+            Log "  (skipping generate, *_dispatch.c already exists)"
+        }
 
         # 4. Configure & build native EXE (OpenBIOS MIT + Release)
         $buildDir = "$port\build\quick"
