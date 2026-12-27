@@ -565,7 +565,7 @@ namespace Ps1NativeLauncher
             string mp = Path.Combine(_rootDir, "game.json");
             if (File.Exists(mp)) { try { _manifest = _json.Deserialize<GameManifest>(File.ReadAllText(mp, Encoding.UTF8)); } catch { } }
             if (_manifest == null)
-                _manifest = new GameManifest { title = "PS1 Native Game", serial = "SLUS-00000", runner = @"bin\ps1run.exe", gameDir = "game", memcardDir = "saves", defaultScale = 2, defaultFilter = "Sharp", defaultBackend = "Auto", defaultController = "DualShock", biosMode = "OpenBIOS" };
+                _manifest = new GameManifest { title = "PS1 Native Game", serial = "SLUS-00000", runner = @"bin\ps1run.exe", gameDir = "game", memcardDir = "saves", defaultScale = 2, defaultFilter = "Sharp", defaultBackend = "Auto", defaultController = "DualShock", biosMode = "SCPH1001.BIN" };
         }
 
         private void LoadSettings()
@@ -584,7 +584,7 @@ namespace Ps1NativeLauncher
                     filter = string.IsNullOrEmpty(_manifest.defaultFilter) ? "Sharp" : _manifest.defaultFilter,
                     backend = string.IsNullOrEmpty(_manifest.defaultBackend) ? "Auto" : _manifest.defaultBackend,
                     controller = string.IsNullOrEmpty(_manifest.defaultController) ? "DualShock" : _manifest.defaultController,
-                    biosMode = string.IsNullOrEmpty(_manifest.biosMode) ? "OpenBIOS" : _manifest.biosMode,
+                    biosMode = "SCPH1001.BIN",
                     fpsMode = "Default (60 Hz Synced)",
                     language = "id"
                 };
@@ -715,7 +715,7 @@ namespace Ps1NativeLauncher
 
                 using (var fm = new Font("Segoe UI", 9.0f))
                 using (var bm = new SolidBrush(Color.FromArgb(220, 232, 246)))
-                    g.DrawString("Port PC PS1 Native  \u00B7  OpenBIOS  \u00B7  Gunakan disc sendiri", fm, bm, 214, 60);
+                    g.DrawString("Port PC PS1 Native  \u00B7  SCPH1001.BIN  \u00B7  Gunakan disc sendiri", fm, bm, 214, 60);
 
                 // Creator pill badge top-right
                 var cPill = new RectangleF(hero.Width - 208, 18, 184, 48);
@@ -907,7 +907,7 @@ namespace Ps1NativeLauncher
             AddRowDrop(c2, "Perender GPU:", 18, 42, out _gpuBox, new[] { "Auto (OpenGL)", "OpenGL", "Software" }, _settings.backend);
             AddRowDrop(c2, "Resolusi Internal:", 412, 42, out _scaleBox, new[] { "1x (Native)", "2x (HD - Fastest)", "3x (Full HD)", "4x (Ultra 4K)" }, Math.Max(0, Math.Min(3, _settings.scale - 1)));
             AddRowDrop(c2, "Ketajaman 2D / UI:", 18, 82, out _sharpBox, new[] { "Sharp (Default)", "Smooth (Linear)", "CRT Scanlines" }, _settings.filter);
-            AddRowDrop(c2, "BIOS Backend:", 412, 82, out _biosBox, new[] { "OpenBIOS (MIT)", "SCPH1001.BIN" }, _settings.biosMode);
+            AddRowDrop(c2, "BIOS Backend:", 412, 82, out _biosBox, new[] { "SCPH1001.BIN" }, "SCPH1001.BIN");
             AddRowDrop(c2, "Kontroler:", 18, 122, out _ctrlBox, new[] { "DualShock", "Analog", "Digital" }, _settings.controller);
 
             _chkWide = AddChk(c2, "Layar Lebar (16:9)", 412, 125, _settings.widescreen, 155);
@@ -919,7 +919,7 @@ namespace Ps1NativeLauncher
             // Card 3: Performance & Presets
             var c3 = MakeCard(_pageMain, "Performa, FPS & Preset Cepat", 322, 126);
             c3.Controls.Add(new Label { Text = "Mode Boot:", ForeColor = LTheme.Muted, AutoSize = true, Location = new Point(18, 44) });
-            c3.Controls.Add(new Label { Text = "OpenBIOS (Native LLE)", ForeColor = LTheme.Text, AutoSize = true, Location = new Point(140, 44), Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
+            c3.Controls.Add(new Label { Text = "SCPH1001.BIN (Native + HLE)", ForeColor = LTheme.Text, AutoSize = true, Location = new Point(140, 44), Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
             AddRowDrop(c3, "Batas FPS:", 412, 38, out _fpsBox, new[] { "Default (60 Hz Synced)", "Uncapped", "PAL 50 Hz" }, _settings.fpsMode);
 
             c3.Controls.Add(new Label { Text = "Preset:", ForeColor = LTheme.Muted, AutoSize = true, Location = new Point(18, 86) });
