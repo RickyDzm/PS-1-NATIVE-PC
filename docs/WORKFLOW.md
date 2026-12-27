@@ -13,9 +13,13 @@ Checklist & alur standar dari file `.chd`, `.bin/.cue`, atau `.iso` sampai terbi
 - **Compiler Launcher/Hub:** `C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe`
 - **Folder output portable:** `D:\2. Kerjaan AI\PS 1 NATIVE\Games\<Nama Game>\`
 - **Folder arsip rilis:** `D:\2. Kerjaan AI\PS 1 NATIVE\Releases\<Nama Game> v1.0.0.zip`
+- **AI Banner Lokal (Gratis, Tanpa Kuota):** **SD WebUI Forge** di `D:\2. Kerjaan AI\AI\`
+  - Model: `D:\2. Kerjaan AI\AI\webui\models\Stable-diffusion\Juggernaut-XL_v9_RunDiffusionPhoto_v2.safetensors` (`6.62 GB`)
+  - Jalankan via API: `D:\2. Kerjaan AI\AI\system\python\python.exe launch.py --api --skip-install` di `D:\2. Kerjaan AI\AI\webui\` (`http://127.0.0.1:7860`, cek readiness di `/sdapi/v1/progress`, matikan setelah selesai agar VRAM/RAM bebas)
 - **Alat bantu di `launcher-template\tools\`:**
   - `set_exe_icon.exe` (`set_exe_icon.cs`) — tanam `icon.ico` ke executable runner
   - `capture_one.exe` (`capture_one.cs`) — ambil screenshot GUI Hub/Launcher
+  - `gen_banner.py` — generate `game\banner.jpg` (`1344×756`) + gradasi gelap kiri via API SD WebUI Forge lokal
   - `creator_logo.ico` — ikon untuk `PS1 Native Hub.exe`
 
 ---
@@ -67,6 +71,11 @@ Gunakan CLI/tool bawaan `engine\psxrecomp`:
 
 ### 5. Aset & Tema Kustom
 - **`game\banner.jpg` (`1344×756`):** ilustrasi *cinematic* tanpa teks dengan sisi kiri gelap (agar judul launcher terbaca jelas).
+  - Gunakan SD WebUI Forge lokal (`D:\2. Kerjaan AI\AI`, model `Juggernaut XL v9`) lewat helper:
+    ```powershell
+    python launcher-template\tools\gen_banner.py --prompt "<deskripsi cinematic game tanpa teks>" --out "D:\2. Kerjaan AI\PS 1 NATIVE\Games\<Nama Game>\game\banner.jpg"
+    ```
+  - Parameter default: `1344×756`, `DPM++ 2M Karras`, `28` steps, `CFG 5.5` + gradasi gelap halus di sisi kiri.
 - **`game\icon.ico` (multi-size `256/128/64/48/32/16`):** logo/emblem game.
 - Tambahkan entri game di:
   1. `launcher-template\GameHub.cs` (`Catalog`)
