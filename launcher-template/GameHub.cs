@@ -56,7 +56,6 @@ namespace Ps1NativeHub
         public string FolderName;
         public string Title;
         public string Serial;
-        public string Tag;
         public Color AccentA;
         public Color AccentB;
         public string Initials;

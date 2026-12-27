@@ -1217,9 +1217,20 @@ namespace Ps1NativeLauncher
                 MessageBox.Show(this, "Executable tidak ditemukan:\n" + rp, "Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            string savesDir = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.memcardDir) ? "saves" : _manifest.memcardDir);
+            Directory.CreateDirectory(savesDir);
+
             var args = new List<string>();
+            args.Add("--no-launcher");
             if (!string.IsNullOrEmpty(_settings.discPath) && File.Exists(_settings.discPath))
                 args.Add("--disc \"" + _settings.discPath + "\"");
+            args.Add("--memcard-dir \"" + savesDir + "\"");
+            if (!string.IsNullOrEmpty(_manifest.title))
+                args.Add("--window-title \"" + _manifest.title.Replace("\"", "") + "\"");
+            string gpu = (_settings.backend ?? "").ToLowerInvariant();
+            if (gpu.Contains("software")) args.Add("--renderer software");
+            else if (gpu.Contains("opengl") || gpu.Contains("auto")) args.Add("--renderer gl");
+
             try { Process.Start(new ProcessStartInfo(rp, string.Join(" ", args.ToArray())) { WorkingDirectory = Path.GetDirectoryName(rp) ?? _rootDir, UseShellExecute = false }); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
