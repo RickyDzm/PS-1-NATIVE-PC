@@ -884,18 +884,23 @@ namespace Ps1NativeLauncher
                 // Stylized DualShock controller centered inside padBox
                 float cx = padBox.X + padBox.Width / 2f;
                 float cy = padBox.Y + 118f;
-                // Shoulder bars L1/R1
-                using (var sbr = new SolidBrush(Color.FromArgb(46, 58, 86)))
+                // Shoulder bars L1, L2, R1, R2 (separated cleanly!)
+                using (var sbr1 = new SolidBrush(Color.FromArgb(46, 58, 86)))
+                using (var sbr2 = new SolidBrush(Color.FromArgb(34, 44, 66)))
                 {
-                    g.FillPath(sbr, LTheme.RoundRect(new RectangleF(cx - 88, cy - 52, 48, 12), 5f));
-                    g.FillPath(sbr, LTheme.RoundRect(new RectangleF(cx + 40, cy - 52, 48, 12), 5f));
+                    g.FillPath(sbr2, LTheme.RoundRect(new RectangleF(cx - 88, cy - 62, 46, 9), 4f));
+                    g.FillPath(sbr1, LTheme.RoundRect(new RectangleF(cx - 88, cy - 50, 46, 10), 4f));
+                    g.FillPath(sbr2, LTheme.RoundRect(new RectangleF(cx + 42, cy - 62, 46, 9), 4f));
+                    g.FillPath(sbr1, LTheme.RoundRect(new RectangleF(cx + 42, cy - 50, 46, 10), 4f));
                 }
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                using (var fSm = new Font("Segoe UI", 6.8f, FontStyle.Bold))
+                using (var fSm = new Font("Segoe UI", 6.6f, FontStyle.Bold))
                 using (var bSm = new SolidBrush(LTheme.Muted))
                 {
-                    g.DrawString("L1 / L2", fSm, bSm, new RectangleF(cx - 92, cy - 68, 56, 14), sf);
-                    g.DrawString("R1 / R2", fSm, bSm, new RectangleF(cx + 36, cy - 68, 56, 14), sf);
+                    g.DrawString("L2", fSm, bSm, new RectangleF(cx - 88, cy - 77, 46, 13), sf);
+                    g.DrawString("L1", fSm, _accentA != Color.Empty ? new SolidBrush(_accentA) : bSm, new RectangleF(cx - 110, cy - 52, 20, 13), sf);
+                    g.DrawString("R2", fSm, bSm, new RectangleF(cx + 42, cy - 77, 46, 13), sf);
+                    g.DrawString("R1", fSm, _accentB != Color.Empty ? new SolidBrush(_accentB) : bSm, new RectangleF(cx + 90, cy - 52, 20, 13), sf);
                 }
                 // Controller grips + body
                 using (var bodyBr = new LinearGradientBrush(new RectangleF(cx - 102, cy - 42, 204, 108),
@@ -937,21 +942,25 @@ namespace Ps1NativeLauncher
                 using (var bCap = new SolidBrush(LTheme.Muted))
                     g.DrawString("DualShock  \u00B7  SDL3 / XInput", fCap, bCap, new RectangleF(padBox.X, padBox.Bottom - 28, padBox.Width, 20), sf);
 
-                // Right 2-column keycap binding rows
+                // Right 2-column keycap binding rows (separated L1/L2/R1/R2 & Start/Select, themed per game!)
                 string[][] col1 = {
                     new[] { "D-Pad / Arah", "Panah", "WASD" },
                     new[] { "Cross (\u00D7)", "Z", "Enter" },
                     new[] { "Circle (\u25CB)", "X", "Bksp" },
-                    new[] { "Square (\u25A1)", "A", "" }
+                    new[] { "Square (\u25A1)", "A", "" },
+                    new[] { "Triangle (\u25B3)", "S", "" },
+                    new[] { "Start", "Enter", "" }
                 };
                 string[][] col2 = {
-                    new[] { "Triangle (\u25B3)", "S", "" },
-                    new[] { "L1 / R1", "Q", "E" },
-                    new[] { "L2 / R2", "1", "3" },
-                    new[] { "Start / Select", "Enter", "Shift" }
+                    new[] { "L1", "Q", "" },
+                    new[] { "L2", "1", "" },
+                    new[] { "R1", "E", "" },
+                    new[] { "R2", "3", "" },
+                    new[] { "Select", "Shift", "" },
+                    new[] { "Analog", "Tab", "" }
                 };
-                DrawKeyRows(g, 304, 48, col1, Color.FromArgb(62, 224, 146));
-                DrawKeyRows(g, 558, 48, col2, _accentA);
+                DrawKeyRows(g, 304, 42, col1, _accentA);
+                DrawKeyRows(g, 558, 42, col2, _accentB);
             };
 
             // Bottom card: In-game hotkeys & gamepad status
@@ -1012,28 +1021,28 @@ namespace Ps1NativeLauncher
             float y = y0;
             foreach (var row in rows)
             {
-                var r = new RectangleF(x, y, 238, 48);
-                using (var rp = LTheme.RoundRect(r, 9f))
+                var r = new RectangleF(x, y, 238, 36);
+                using (var rp = LTheme.RoundRect(r, 8f))
                 using (var rbg = new SolidBrush(Color.FromArgb(200, 14, 19, 32)))
-                using (var rpen = new Pen(LTheme.Border, 1f))
+                using (var rpen = new Pen(Color.FromArgb(60, accent), 1f))
                 {
                     g.FillPath(rbg, rp);
                     g.DrawPath(rpen, rp);
                 }
-                using (var fl = new Font("Segoe UI", 8.8f, FontStyle.Bold))
+                using (var fl = new Font("Segoe UI", 8.5f, FontStyle.Bold))
                 using (var bl = new SolidBrush(LTheme.Text))
-                    g.DrawString(row[0], fl, bl, x + 12, y + 16);
+                    g.DrawString(row[0], fl, bl, x + 12, y + 10);
 
                 if (!string.IsNullOrEmpty(row[2]))
                 {
-                    DrawKeycap(g, row[1], x + 126, y + 12, 50, accent);
-                    DrawKeycap(g, row[2], x + 181, y + 12, 48, accent);
+                    DrawKeycap(g, row[1], x + 126, y + 6, 50, accent);
+                    DrawKeycap(g, row[2], x + 181, y + 6, 48, accent);
                 }
                 else
                 {
-                    DrawKeycap(g, row[1], x + 164, y + 12, 62, accent);
+                    DrawKeycap(g, row[1], x + 164, y + 6, 62, accent);
                 }
-                y += 58;
+                y += 42;
             }
         }
 
