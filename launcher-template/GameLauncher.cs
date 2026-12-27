@@ -765,7 +765,7 @@ namespace Ps1NativeLauncher
 
             footer.Controls.Add(new Label
             {
-                Text = "Di game:  F1 Menu cepat  |  F5 Simpan cepat  |  F8 Muat cepat  |  F11 Layar penuh",
+                Text = "Di game:  F1 Menu cepat  |  F5 Simpan cepat  |  F8 Muat cepat  |  F11 Layar penuh  |  Tab Turbo",
                 ForeColor = LTheme.Muted,
                 Font = new Font("Segoe UI", 8.2f),
                 AutoSize = true,
@@ -1221,6 +1221,7 @@ namespace Ps1NativeLauncher
                     "QuickSave=F5\r\n" +
                     "QuickLoad=F8, Shift+F5\r\n" +
                     "Fullscreen=F11, Alt+Return, Ctrl+F\r\n" +
+                    "Turbo=Tab\r\n" +
                     "Rewind=None\r\n",
                     new UTF8Encoding(false));
             }
