@@ -1,6 +1,6 @@
 # Panduan Permanen Porting Game PS1 Native PC (`v1.0.0`)
 
-Checklist & alur standar dari file `.bin/.cue` atau `.iso` sampai terbit di **PS1 Native PC Hub** & **GitHub Releases** — tanpa emulator, menggunakan static recompilation **`RetroPortingToolKit/psxrecomp`**.
+Checklist & alur standar dari file `.chd`, `.bin/.cue`, atau `.iso` sampai terbit di **PS1 Native PC Hub** & **GitHub Releases** — tanpa emulator, menggunakan static recompilation **`RetroPortingToolKit/psxrecomp`**.
 
 ---
 
@@ -37,8 +37,8 @@ flowchart TD
 
 ## Tahap Demi Tahap
 
-### 1. Inspeksi Disc (`.bin/.cue` / `.iso` / `.img`)
-- Baca `SYSTEM.CNF` di dalam disc (Mode 2 Form 1 `2352` byte offset `24`, atau ISO `2048` byte offset `0`).
+### 1. Inspeksi Disc (`.chd` / `.bin/.cue` / `.iso` / `.img`)
+- Baca `SYSTEM.CNF` di dalam disc (Mode 2 Form 1 `2352` byte offset `24`, ISO `2048` byte offset `0`, atau `.chd` lewat `tools/psx_chd.py` + `libchdr.dll` — mendukung kompresi LZMA/zlib/FLAC/zstd untuk `MODE1_RAW`, `MODE2_RAW`, `AUDIO`).
 - Catat **Serial** (`SLUS`/`SLES`/`SLPS`/`SCUS`/`SCES`/`SCPS`), region (`NTSC-U`/`PAL`/`NTSC-J`), dan nama executable utama.
 - Tentukan `<slug>` huruf kecil dengan tanda `-` (mis. `tomba`, `crash-bandicoot`).
 
@@ -75,7 +75,7 @@ Gunakan CLI/tool bawaan `engine\psxrecomp`:
 
 ### 6. Packaging Portable (`Games\<Nama Game>\`)
 Isi folder game:
-- `bin\` — executable native hasil compile (`ps1run.exe`) & DLL runtime (SDL3/SDL2 dll)
+- `bin\` — executable native hasil compile (`ps1run.exe`) & DLL runtime (SDL3/SDL2 dll, plus `libchdr.dll` jika memakai `.chd`)
 - `game\` — `banner.jpg`, `icon.ico`, `creator_logo.png`, `cheats.cht`, `cheats_disabled.txt`, serta data/overlay hasil recomp
 - `saves\` — folder kosong (jangan diikutkan ke dalam ZIP)
 - `game.json` — manifest launcher (`title`, `serial`, `runner`, `launcher`, `gameDir`, `memcardDir`, dll.)

@@ -16,7 +16,7 @@ Dilengkapi dengan **PS1 Native PC Hub** dan **Game Launcher** portabel (zero dep
 
 ### PS1 Game Launcher (`GameLauncher.cs`)
 - Hero banner `1344×756` dengan gradasi gelap & tema warna unik per game
-- **PS1 Disc Inspector**: membaca `SYSTEM.CNF` dari `.bin/.cue`, `.iso`, dan `.img` (mendukung Mode 2 Form 1 `2352` byte & ISO `2048` byte)
+- **PS1 Disc Inspector**: membaca `SYSTEM.CNF` dari `.bin/.cue`, `.iso`, dan `.img` (mendukung Mode 2 Form 1 `2352` byte & ISO `2048` byte), serta dukungan native `.chd` (via `libchdr` di runtime `psxrecomp`)
 - Pengaturan: Resolusi (`1x–4x`), Filter (`Sharp/Smooth/CRT`), Backend (`Auto/OpenGL/Software`), Kontroler (`DualShock/Analog/Digital`), BIOS (`OpenBIOS` / `SCPH1001.BIN`), Widescreen 16:9, Fullscreen, PGXP Anti-Wobble, Fast CD Loading, Audio
 - Panel Cheats (`.cht` / `.pnach` + `cheats_disabled.txt`)
 

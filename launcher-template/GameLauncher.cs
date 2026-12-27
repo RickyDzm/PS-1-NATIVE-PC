@@ -403,7 +403,7 @@ namespace Ps1NativeLauncher
             }
 
             // Disc row
-            Controls.Add(new Label { Text = T("File Disc (.bin / .cue / .iso / .img)", "Disc Image (.bin / .cue / .iso / .img)"), ForeColor = _muted, AutoSize = true, Location = new Point(26, 204) });
+            Controls.Add(new Label { Text = T("File Disc (.chd / .bin / .cue / .iso / .img)", "Disc Image (.chd / .bin / .cue / .iso / .img)"), ForeColor = _muted, AutoSize = true, Location = new Point(26, 204) });
             _discBox = new TextBox
             {
                 Text = _settings.discPath ?? "",
@@ -429,7 +429,7 @@ namespace Ps1NativeLauncher
             btnBrowse.FlatAppearance.BorderColor = _border;
             btnBrowse.Click += (s, e) =>
             {
-                using (var ofd = new OpenFileDialog { Filter = "PS1 Disc (*.cue;*.bin;*.iso;*.img)|*.cue;*.bin;*.iso;*.img|All (*.*)|*.*" })
+                using (var ofd = new OpenFileDialog { Filter = "PS1 Disc (*.chd;*.cue;*.bin;*.iso;*.img)|*.chd;*.cue;*.bin;*.iso;*.img|All (*.*)|*.*" })
                 {
                     if (ofd.ShowDialog(this) == DialogResult.OK) _discBox.Text = ofd.FileName;
                 }
@@ -579,6 +579,12 @@ namespace Ps1NativeLauncher
             {
                 _discLed.Text = "\u25CF " + T("Pilih disc", "Select disc");
                 _discLed.ForeColor = Color.FromArgb(251, 191, 36);
+                return;
+            }
+            if (p.EndsWith(".chd", StringComparison.OrdinalIgnoreCase))
+            {
+                _discLed.Text = "\u25CF " + T("CHD siap", "CHD ready");
+                _discLed.ForeColor = Color.FromArgb(52, 211, 153);
                 return;
             }
             string detected = Ps1DiscInspector.TryReadSerial(p);
