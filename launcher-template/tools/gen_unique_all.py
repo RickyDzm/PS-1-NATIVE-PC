@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Generate 23 UNIQUE banners (1344x756) AND 23 COMPLETELY DIFFERENT emblem icons (512x512 -> 256px PNG/ICO)
-using the right local SDXL model per game genre in SD WebUI Forge:
-  - Animagine XL 3.1 for Japanese anime / stylized RPG titles
-  - DreamShaper XL Turbo v2.1 for 3D cartoon / platformer / adventure titles
+"""Regenerate ALL 23 PS1 game banners (1344x756) + 23 DISTINCT icons (768x768 -> 256px PNG/ICO)
+in a faithful, vibrant CARTOON / stylized 3D-cartoon art style inspired by each original PS1 game.
 """
 
 from __future__ import annotations
@@ -25,84 +23,85 @@ MODEL_TURBO = "DreamShaperXL_Turbo_v2_1.safetensors"
 
 NEG_BANNER = (
     "text, logo, watermark, typography, letters, words, signature, ui, hud, "
-    "border, frame, blurry, lowres, deformed, ugly, bad anatomy, coca cola"
+    "border, frame, blurry, lowres, deformed, ugly, bad anatomy, photorealistic, "
+    "dark gritty, realistic photo, superman, red cape, S emblem, coca cola"
 )
 NEG_ICON = (
-    "text, letters, words, watermark, signature, blurry, lowres, wide shot, "
-    "cropped, messy background, human face, deformed"
+    "text, letters, words, watermark, signature, blurry, lowres, photorealistic, "
+    "realistic photo, messy background, cropped, deformed, superman"
 )
 
 # (folder, model, accent_rgb, banner_prompt, icon_prompt)
 GAMES = [
     ("Bakusou Kyoudai Eternal Wings", MODEL_ANIME, (30, 144, 255),
-     "masterpiece, best quality, anime key visual, futuristic night mini 4WD racing circuit, sleek blue-and-red aerodynamic toy race cars streaking with electric cyan and crimson speed trails, sparks, dramatic sky, dark empty left side, no text",
-     "masterpiece, best quality, centered game icon emblem, glowing metallic blue and crimson winged wheel crest with electric sparks, dark navy circular background, sharp vector-like anime gloss, no text"),
+     "masterpiece, best quality, vibrant 90s anime cartoon illustration, Bakusou Kyoudai Let's and Go style, two energetic boys in racing goggles cheering beside sleek glossy blue and red mini 4WD Tamiya toy race cars zooming on an orange-and-blue cartoon track, bright dynamic speed lines, vivid colors, bold cel shading, dark left side, no text",
+     "masterpiece, best quality, vibrant cartoon anime game icon badge, close-up cute stylized blue-white mini 4WD toy race car front with big glowing wing spoiler and golden lightning sparks, bold cel-shaded outline, dark navy circle background, no text"),
     ("Bugs Bunny & Taz - Time Busters", MODEL_TURBO, (255, 108, 40),
-     "stylized 3D animated adventure key art, medieval castle hall with two giant swirling magical hourglass portals crackling with orange fire and violet lightning, volumetric light rays, dark shadowed left side, rich vibrant colors, no text",
-     "centered 3D game icon emblem, ornate golden glowing hourglass split between fiery orange flame and violet lightning energy, dark indigo radial backdrop, crisp glossy toy-like lighting, no text"),
+     "vibrant 3D cartoon video game cover art, cheerful grey cartoon bunny and goofy spinning brown cartoon Tasmanian devil leaping beside glowing orange and purple time portals inside a colorful cartoonish medieval castle, bold expressive colors, dark shadowed left side, no text",
+     "vibrant 3D cartoon game icon emblem, funny shiny golden cartoon hourglass surrounded by playful orange flames and swirling purple whirlwind tornado, chunky stylized cartoon outline, dark indigo backdrop, no text"),
     ("Bugs Bunny - Lost in Time", MODEL_TURBO, (255, 138, 0),
-     "stylized 3D fantasy adventure key art, glowing golden swirling time machine clockwork portal in an ancient sunlit stone temple courtyard, floating gears and warm amber beams, dark shadowed left side, vibrant colors, no text",
-     "centered 3D game icon emblem, shiny brass antique pocket watch swirling with golden time energy vortex and gears, dark deep blue backdrop, glossy stylized lighting, no text"),
+     "vibrant 3D cartoon video game art, clever grey cartoon rabbit in prehistoric and pirate-themed adventure world stepping out of a glowing golden cartoon time machine clock portal, colorful cartoonish temple, bold bright colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, oversized shiny golden cartoon alarm clock wearing a tiny swirling blue time ribbon and a crisp orange cartoon carrot, bold stylized shading, dark navy backdrop, no text"),
     ("Chicken Run", MODEL_TURBO, (238, 174, 38),
-     "claymation stop-motion inspired cinematic sunset farm courtyard, wooden barn with glowing warm windows, sweeping watchtower searchlights across amber mist, coiled rope and blueprint ladder, dark shadowed left side, no text",
-     "centered 3D game icon emblem, stylized golden rooster wing badge with riveted metal aviators goggles and wooden gear frame, warm dark brown backdrop, crisp lighting, no text"),
+     "charming vibrant 3D claymation cartoon art, brave cartoon hens wearing tiny aviator goggles sneaking past a colorful red-and-timber farm barn at bright golden sunset, wooden flying machine contraption, playful comedic adventure mood, dark left side, no text",
+     "charming vibrant 3D claymation cartoon game icon emblem, cute expressive cartoon chicken face wearing shiny brass aviator goggles with a tiny white wing badge, warm amber dark brown backdrop, no text"),
     ("Crash Bandicoot", MODEL_TURBO, (255, 106, 24),
-     "stylized 3D platformer key art, lush tropical jungle island ruin at golden sunset, glowing orange wooden crates and spinning golden apples near ancient carved tiki statues and volcanic peak, dark shadowed left side, vivid colors, no text",
-     "centered 3D game icon emblem, glossy carved orange wooden tiki mask glowing with emerald eyes and golden feathers, vibrant jungle dark green backdrop, crisp stylized lighting, no text"),
+     "vibrant 3D cartoon PS1 platformer art, energetic grinning orange cartoon bandicoot marsupial wearing blue shorts and red sneakers spinning happily next to wooden TNT crates, juicy red-orange wumpa fruits, lush sunny tropical jungle island and tiki totems, bold saturated cartoon colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, colorful carved wooden tiki mask with bright glowing yellow eyes, goofy grin, and vibrant red-green-yellow feathers sticking out, lush dark green backdrop, bold cartoon shading, no text"),
     ("Crash Bandicoot - Warped", MODEL_TURBO, (245, 92, 34),
-     "stylized 3D game key art, futuristic circular stone time-twister warp chamber revealing ancient Egyptian pyramids and a medieval castle through glowing orange-gold vortex portals, sparks and embers, dark left side, no text",
-     "centered 3D game icon emblem, glowing golden and cyan ringed time-warp portal vortex gem framed by ancient bronze compass arcs, dark obsidian backdrop, sharp glossy render, no text"),
+     "vibrant 3D cartoon PS1 platformer art, joyful grinning orange cartoon bandicoot riding a cool futuristic jet-ski motorcycle bursting out of a bright golden warp portal connecting cartoon Egyptian pyramids and medieval dragon castle, bold playful colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, shiny cartoon purple-and-gold glowing time-warp crystal gem framed by chunky Egyptian scarab wings and stars, dark obsidian backdrop, bold cel-shaded cartoon style, no text"),
     ("Crash Bandicoot 2 - Cortex Strikes Back", MODEL_TURBO, (255, 118, 24),
-     "stylized 3D sci-fi platformer key art, high-tech metallic warp chamber with glowing cyan power crystals hovering over energy rings overlooking snowy peaks and jungle waterfall, orange rim light, dark left side, no text",
-     "centered 3D game icon emblem, radiant faceted electric cyan power crystal shard radiating blue energy sparkles inside a bronze hexagonal rim, dark navy backdrop, glossy 3D render, no text"),
+     "vibrant 3D cartoon PS1 platformer art, cheeky orange cartoon bandicoot jumping happily toward glowing electric magenta-pink and cyan power crystals in a bright colorful cartoon warp room with snowy mountain and jungle doors, playful saturated colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, chunky glowing magenta-pink cartoon power crystal sparkling with bright white star glints and blue energy swirl, dark navy backdrop, playful 3D cartoon render, no text"),
     ("Crash Bash", MODEL_TURBO, (250, 148, 22),
-     "stylized 3D party game key art, glowing tropical floating battle arena suspended in starry cosmic nebula sky, purple and amber mystical energy beams colliding, sparkling golden trophies, waterfalls, dark left side, no text",
-     "centered 3D game icon emblem, gleaming golden champion trophy cup surrounded by swirling purple and fiery orange energy lightning, dark cosmic backdrop, crisp glossy render, no text"),
+     "vibrant 3D cartoon PS1 party game art, cheerful orange cartoon marsupial and friends bouncing on a colorful floating tropical island arena with giant wooden bumper crates, sparkling golden trophies, playful purple-and-orange fireworks in starry sky, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, shiny oversized golden cartoon trophy cup overflowing with colorful confetti stars and purple-orange energy sparkles, dark cosmic backdrop, bold cartoon render, no text"),
     ("Digimon Rumble Arena", MODEL_ANIME, (255, 128, 0),
-     "masterpiece, best quality, anime cyber battle arena floating inside a glowing blue digital matrix sky, blazing orange flame colliding with electric cyan lightning shockwave on hexagonal platform, volumetric fog, dark left side, no text",
-     "masterpiece, best quality, centered game icon emblem, futuristic glowing orange-and-cyan digital crest core with metallic hexagonal circuit rings and energy sparks, dark matrix backdrop, no text"),
+     "masterpiece, best quality, vibrant 90s anime cartoon battle art, cute fiery orange cartoon dinosaur monster facing off against a fierce blue armored wolf monster on a bright glowing cyber hexagon arena, bold cel-shaded lightning and flames, saturated colors, dark left side, no text",
+     "masterpiece, best quality, vibrant anime cartoon game icon emblem, glowing orange-and-blue digital monster crest device icon with bold metallic border and electric sparks, dark matrix backdrop, crisp cel shading, no text"),
     ("Disney-Pixar A Bug's Life", MODEL_TURBO, (52, 206, 98),
-     "stylized 3D animated movie key art, macro-scale lush sunlit garden jungle from tiny insect view, giant glistening dewdrops on emerald clover leaves, warm golden sunbeams piercing canopy, vivid green palette, dark left side, no text",
-     "centered 3D game icon emblem, sparkling crystal dewdrop resting on a vibrant emerald four-leaf clover with tiny golden fireflies, dark forest green backdrop, glossy lighting, no text"),
+     "vibrant 3D animated cartoon movie art, cheerful blue cartoon ant adventurer standing bravely on a giant bright green leaf in a sunlit macro garden jungle, colorful ladybugs and glowing golden pollen, lush saturated colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, cute shiny blue cartoon ant helmet with bright green leaf backpack and sparkling golden berry, deep emerald backdrop, glossy cartoon render, no text"),
     ("Disney-Pixar Toy Story 2 - Buzz Lightyear to the Rescue!", MODEL_TURBO, (46, 162, 255),
-     "stylized 3D animated adventure key art, warm sunset suburban bedroom blended with miniature toy space station, wooden blocks, launching toy rocket ship, glowing blue laser beams and golden starlight, dark left side, no text",
-     "centered 3D game icon emblem, glossy silver-white space ranger wing crest with emerald green and purple cosmic star emblem, deep midnight blue backdrop, crisp 3D render, no text"),
+     "vibrant 3D animated cartoon toy adventure art, heroic chunky white-and-green cartoon space ranger toy flexing beside a smiling cowboy toy on a giant colorful sunlit bedroom shelf, wooden blocks, red cardboard rocket ship, bright blue laser beam, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, glossy cartoon white-green-purple space ranger badge with bright yellow star and chunky rocket wings, midnight blue backdrop, crisp toy-like 3D render, no text"),
     ("Disney's 102 Dalmatians - Puppies to the Rescue", MODEL_TURBO, (236, 72, 92),
-     "stylized 3D cozy twilight London cobblestone street in light rain, glowing warm gas streetlamps, iconic red telephone booth, Big Ben tower in crimson-blue mist, ornate iron park gate, dark left side, no text",
-     "centered 3D game icon emblem, cute glossy red-and-gold jeweled puppy collar tag with white-and-black spotted paw print crest, dark royal navy backdrop, sharp lighting, no text"),
+     "vibrant 3D cartoon animated art, adorable playful white-and-black spotted dalmatian puppies bouncing happily across a colorful twilight London park street with a bright red toy-like phone booth, golden glowing lamps, charming storybook mood, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, adorable spotted white-and-black cartoon dalmatian puppy face with floppy ears and shiny red collar with golden bone tag, dark royal blue backdrop, glossy cartoon style, no text"),
     ("Disney's Donald Duck - Goin' Quackers", MODEL_TURBO, (36, 144, 255),
-     "stylized 3D whimsical fantasy canyon with glowing blue magic portals, floating golden stars, distant spooky castle silhouette under dramatic warm sunset sky, rich vivid adventure art, dark left side, no text",
-     "centered 3D game icon emblem, royal blue sailor ribbon badge framing a radiant golden magic star and glowing cyan lightning bolt, dark indigo backdrop, crisp glossy render, no text"),
+     "vibrant 3D cartoon PS1 platformer art, determined cute white cartoon duck wearing a classic blue sailor shirt and hat leaping over a colorful fantasy canyon toward a glowing blue magic portal and whimsical haunted mansion, bright saturated cartoon colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, cheerful cartoon blue sailor cap with black ribbon and glowing golden lucky star sparkles, deep indigo backdrop, bold glossy cartoon render, no text"),
     ("Disney's Lilo & Stitch", MODEL_TURBO, (0, 184, 244),
-     "stylized 3D tropical Hawaiian beach at starry twilight, glowing bioluminescent cyan ocean waves, swaying palm silhouettes framing a glowing pink-blue alien starship hovering over a volcano, dark left side, no text",
-     "centered 3D game icon emblem, glowing neon cyan hibiscus flower wrapped inside a sleek pink-and-silver futuristic alien energy ring, dark starry ocean backdrop, glossy 3D render, no text"),
+     "vibrant 3D cartoon tropical adventure art, mischievous cute fluffy blue koala-like alien cartoon creature surfing joyfully on a giant turquoise ocean wave at sunny Hawaiian beach, palm trees, bright pink hibiscus flowers, colorful cartoon volcano, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, cute bright turquoise-blue cartoon hibiscus flower with playful big alien paw print and glowing cyan bubbles, dark ocean blue backdrop, crisp cartoon style, no text"),
     ("Harvest Moon - Back to Nature", MODEL_ANIME, (66, 204, 118),
-     "masterpiece, best quality, cozy Ghibli-inspired anime valley farm at golden sunrise, charming wooden farmhouse with glowing windows, blooming sunflower fields, sparkling river stream, misty mountains, dark left side, no text",
-     "masterpiece, best quality, centered anime game icon emblem, cheerful golden sunflower and glossy red ripe strawberry resting inside a rustic wooden heart wreath, warm dark green backdrop, no text"),
+     "masterpiece, best quality, charming bright anime cartoon farming game art, cheerful young farmer boy in blue cap and overalls holding a cute white puppy beside a cozy wooden farm cottage, plump pink cow, golden sunflowers, bright sunlit meadow, dark left side, no text",
+     "masterpiece, best quality, cute anime cartoon game icon emblem, plump happy white-and-brown cartoon cow peeking beside a big juicy red strawberry and golden sunflower, warm dark green backdrop, bold cel shading, no text"),
     ("Hugo 2", MODEL_TURBO, (56, 194, 128),
-     "stylized 3D fantasy adventure key art, misty Nordic forest railway winding toward a snowy mountain peak beneath glowing emerald aurora borealis, wooden mine cart tracks and warm lanterns, dark left side, no text",
-     "centered 3D game icon emblem, gleaming brass miner lantern glowing with warm golden light beside an icy emerald crystal shard, dark Nordic teal backdrop, crisp 3D render, no text"),
+     "vibrant 3D cartoon adventure game art, friendly cheerful cartoon troll in red shirt driving a rattling wooden mine cart down bright snowy Nordic mountain railway tracks beneath glowing green aurora sky, colorful cartoon pine trees, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, shiny brass cartoon miner lantern glowing bright warm gold next to a cute cartoon red hard hat and icy crystal, dark teal backdrop, bold 3D cartoon style, no text"),
     ("Looney Tunes - Sheep Raider", MODEL_TURBO, (232, 164, 46),
-     "stylized 3D animated desert canyon adventure key art, dramatic red-rock gorge bridge at sunset, wooden catapult gadget and giant coiled spring trap on cliff ledge, fluffy cartoon sheep herd, dark left side, no text",
-     "centered 3D game icon emblem, fluffy white cartoon sheep wearing cute oversized bronze aviator goggles with golden desert sunset glow, dark warm brown backdrop, glossy 3D render, no text"),
+     "vibrant 3D cartoon PS1 stealth comedy art, sneaky brown cartoon wolf tiptoeing playfully across a colorful red-rock desert canyon with a fluffy white cartoon sheep tucked under his arm, giant cartoon wooden catapult and painted cardboard bush, bold cel-shaded cartoon style, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, cute fluffy white cartoon sheep grinning playfully with big round cartoon eyes and a tiny wooden shepherd crook, warm dark amber backdrop, bold cartoon shading, no text"),
     ("Mickey's Wild Adventure", MODEL_TURBO, (238, 68, 68),
-     "stylized 3D nostalgic fantasy key art, ornate golden cinema filmstrip archway opening onto an enchanted glowing lake and fairytale castle bathed in crimson and gold twilight magic, dark left side, no text",
-     "centered 3D game icon emblem, vintage golden film reel intertwined with glowing crimson velvet magic sparks and floating stars, dark burgundy backdrop, glossy 3D render, no text"),
+     "vibrant 3D cartoon classic platformer art, joyful vintage black cartoon mouse wearing bright red shorts and giant yellow shoes leaping excitedly through a glowing golden filmstrip portal into a colorful fairytale castle world, bold playful cartoon colors, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, iconic chunky bright white cartoon glove pointing cheerfully beside a gleaming golden movie star and red film reel, dark burgundy backdrop, crisp cartoon shading, no text"),
     ("Pac-Man World - 20th Anniversary", MODEL_TURBO, (255, 204, 24),
-     "stylized 3D vibrant arcade adventure key art, glowing golden floating paradise island with neon blue checkered pathways and bright yellow energy spheres leading toward a whimsical sunset castle, dark left side, no text",
-     "centered 3D game icon emblem, shiny glossy golden round arcade orb glowing warmly above a tiny electric blue neon grid pedestal with sparkling cherries, dark indigo backdrop, no text"),
+     "vibrant 3D cartoon PS1 platformer art, joyful round yellow cartoon hero with big bright red boots bouncing excitedly along a neon blue checkered island path eating glowing golden dots while colorful cute blue and pink cartoon ghosts chase playfully behind, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, cheerful glossy round bright yellow cartoon character face winking happily beside a glowing red cartoon cherry and tiny blue dots, dark indigo backdrop, bold cartoon render, no text"),
     ("Pepsiman", MODEL_TURBO, (24, 124, 255),
-     "stylized 3D high-speed action key art, dynamic low-angle view of a sleek silver-and-cobalt superhero runner leaping through a massive splashing icy blue wave down a sunlit coastal palm street, blank blue-red metallic cans flying, dark left side, no text",
-     "centered 3D game icon emblem, sleek chrome-silver and electric cobalt-blue metallic sphere split with crimson dynamic wave stripe and frosty water splash, dark navy backdrop, glossy 3D render, no text"),
+     "vibrant 3D cartoon Japanese PS1 action art, sleek featureless shiny chrome-silver metallic running mannequin figure with glossy blue-white-red racing stripe helmet (completely smooth featureless silver face, NO eyes, NO cape, NO chest letter), sprinting heroically down a sunny cartoon California palm street splashing blue soda waves and flying blank blue-red cans, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, glossy chrome-silver metallic sphere with bold electric blue, crisp white, and bright red dynamic wave curve stripe and splashing frosty blue droplets, dark navy backdrop, bold cartoon gloss, no text"),
     ("Scooby-Doo and the Cyber Chase", MODEL_TURBO, (46, 212, 152),
-     "stylized 3D retro cyberspace key art, curving neon emerald and violet digital grid highway beneath floating holographic circuit cubes crackling with lightning arcs in spooky futuristic fog, dark left side, no text",
-     "centered 3D game icon emblem, glowing neon emerald holographic diamond chip surrounded by crackling violet cyber circuit rings, dark void backdrop, crisp glossy 3D render, no text"),
+     "vibrant 3D cartoon PS1 adventure art, goofy happy brown cartoon Great Dane dog with turquoise collar leaping excitedly across a glowing neon green-and-purple cyberspace digital highway with floating holographic computer cubes and electric lightning, bold cartoon style, dark left side, no text",
+     "vibrant 3D cartoon game icon emblem, shiny turquoise cartoon dog collar diamond tag glowing with neon emerald digital circuit sparks, dark violet backdrop, bold crisp cartoon render, no text"),
     ("Tomba!", MODEL_ANIME, (255, 68, 142),
-     "masterpiece, best quality, vibrant Japanese anime fantasy jungle island, floating ancient stone ruins, cascading turquoise waterfalls, blooming pink cherry blossoms, warm golden sunset light beams, dark left side, no text",
-     "masterpiece, best quality, centered anime game icon emblem, gleaming golden jungle pendant wrapped in vibrant magenta-pink flames and turquoise leaf swirls, dark plum backdrop, glossy anime style, no text"),
+     "masterpiece, best quality, vibrant 90s anime cartoon PS1 platformer art, wild energetic boy with spiky bright pink hair wearing green shorts and golden bracelets leaping cheerfully over a cute chubby green-and-pink cartoon pig in a lush sunny tropical island jungle, bright turquoise waterfall, dark left side, no text",
+     "masterpiece, best quality, vibrant anime cartoon game icon emblem, cheeky cute chubby pink-haired cartoon adventure boy grinning beside a shiny golden cartoon bracelet and tiny pink piglet, dark plum backdrop, bold cel shading, no text"),
     ("Tomba! 2 - The Evil Swine Return", MODEL_ANIME, (255, 82, 148),
-     "masterpiece, best quality, vivid Japanese anime sky-island village above clouds, spinning wooden windmills, sparkling waterfalls, glowing pink and cyan magic lanterns under twilight sky, dark left side, no text",
-     "masterpiece, best quality, centered anime game icon emblem, radiant pink and cyan magical windmill crystal amulet glowing with golden starlight, dark twilight indigo backdrop, crisp anime gloss, no text"),
+     "masterpiece, best quality, vibrant 90s anime cartoon PS1 platformer art, energetic spiky bright pink-haired adventure boy swinging a glowing cartoon grappling hook through a vivid sky-island village with wooden windmills, sparkling waterfalls, and cute mischievous purple cartoon pigs, dark left side, no text",
+     "masterpiece, best quality, vibrant anime cartoon game icon emblem, cute mischievous glowing purple cartoon pig amulet wearing a tiny golden crown with pink-and-cyan magical sparks, dark twilight backdrop, bold cel shading, no text"),
 ]
 
 
@@ -159,7 +158,7 @@ def save_banner(raw: bytes, out_dir: Path) -> None:
     fw = int(w * 0.56)
     for x in range(fw):
         t = 1.0 - (x / float(fw))
-        dr.line([(x, 0), (x, h)], fill=(11, 15, 26, int(195 * (t ** 1.45))))
+        dr.line([(x, 0), (x, h)], fill=(11, 15, 26, int(190 * (t ** 1.45))))
     Image.alpha_composite(src, ov).convert("RGB").save(out_dir / "banner.jpg", "JPEG", quality=92, optimize=True)
 
 
@@ -182,7 +181,6 @@ def main() -> int:
         print("ERROR: Forge API timeout", file=sys.stderr)
         return 1
 
-    # Group by model to avoid unnecessary checkpoint reloads (huge speedup!)
     ordered = sorted(GAMES, key=lambda g: g[1])
     current_model = None
     t_all = time.time()
@@ -194,14 +192,14 @@ def main() -> int:
         out_dir = GAMES_DIR / folder / "game"
         out_dir.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
-        print(f"[{i:02d}/23] ({'TURBO' if is_turbo else 'ANIME'}) {folder} -> banner + distinct icon ...", flush=True)
+        print(f"[{i:02d}/23] ({'TURBO' if is_turbo else 'ANIME'}) {folder} -> cartoon banner + distinct icon ...", flush=True)
         b_raw = gen_img(b_prompt, NEG_BANNER, 1344, 756, is_turbo)
         save_banner(b_raw, out_dir)
         i_raw = gen_img(i_prompt, NEG_ICON, 768, 768, is_turbo)
         save_icon(i_raw, out_dir, accent)
         print(f"[{i:02d}/23] OK ({time.time()-t0:.1f}s)", flush=True)
 
-    print(f"ALL 23 UNIQUE BANNERS + 23 DISTINCT ICONS COMPLETE in {(time.time()-t_all)/60:.1f} min!", flush=True)
+    print(f"ALL 23 CARTOON BANNERS + 23 DISTINCT ICONS COMPLETE in {(time.time()-t_all)/60:.1f} min!", flush=True)
     return 0
 
 
