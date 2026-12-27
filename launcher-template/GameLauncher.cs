@@ -49,19 +49,97 @@ namespace Ps1NativeLauncher
         public string language { get; set; }
     }
 
+    internal sealed class GameVisualTheme
+    {
+        public Color AccentA;
+        public Color AccentB;
+        public Color Heading;
+        public Color Bg;
+        public Color Card;
+        public Color Input;
+        public Color Border;
+        public string TitleFont;
+        public float BtnRadius;
+        public bool IsPill;
+        public string Initials;
+    }
+
     internal static class LTheme
     {
-        public static readonly Color Bg = Color.FromArgb(11, 15, 26);
-        public static readonly Color Card = Color.FromArgb(18, 24, 40);
-        public static readonly Color Input = Color.FromArgb(24, 31, 50);
-        public static readonly Color InputHover = Color.FromArgb(32, 41, 66);
-        public static readonly Color Border = Color.FromArgb(39, 50, 76);
-        public static readonly Color BorderLight = Color.FromArgb(74, 96, 140);
+        public static Color Bg = Color.FromArgb(11, 15, 26);
+        public static Color Card = Color.FromArgb(18, 24, 40);
+        public static Color Input = Color.FromArgb(24, 31, 50);
+        public static Color InputHover = Color.FromArgb(32, 41, 66);
+        public static Color Border = Color.FromArgb(39, 50, 76);
+        public static Color BorderLight = Color.FromArgb(74, 96, 140);
         public static readonly Color Text = Color.FromArgb(240, 244, 250);
         public static readonly Color Muted = Color.FromArgb(152, 164, 188);
-        public static readonly Color Gold = Color.FromArgb(245, 196, 81);
+        public static Color Gold = Color.FromArgb(245, 196, 81);
         public static readonly Color Ok = Color.FromArgb(62, 224, 146);
         public static readonly Color Warn = Color.FromArgb(251, 191, 36);
+
+        private static Color Blend(Color baseC, Color tint, float amount)
+        {
+            return Color.FromArgb(
+                (int)(baseC.R + (tint.R - baseC.R) * amount),
+                (int)(baseC.G + (tint.G - baseC.G) * amount),
+                (int)(baseC.B + (tint.B - baseC.B) * amount));
+        }
+
+        public static GameVisualTheme BuildTheme(string title, string serial)
+        {
+            Color a, b; string init;
+            LookupColors(title, serial, out a, out b, out init);
+            string t = (title ?? "").ToLowerInvariant();
+            string s = (serial ?? "").ToUpperInvariant();
+
+            string font = "Segoe UI";
+            float rad = 10f;
+            bool pill = true;
+            Color heading = Blend(a, Color.White, 0.35f);
+
+            if (t.Contains("bakusou") || s.Contains("01489") || t.Contains("digimon") || t.Contains("pepsiman") || t.Contains("scooby") || t.Contains("crash bandicoot 2"))
+            { font = "Bahnschrift"; rad = 5f; pill = false; }
+            else if (t.Contains("harvest moon") || t.Contains("mickey") || t.Contains("dalmatians"))
+            { font = "Georgia"; rad = 10f; pill = true; }
+            else if (t.Contains("pac-man"))
+            { font = "Bahnschrift"; rad = 10f; pill = true; }
+            else
+            { font = "Trebuchet MS"; rad = 9f; pill = true; }
+
+            if (t.Contains("chicken") || t.Contains("crash bandicoot") || t.Contains("sheep raider") || t.Contains("toy story") || t.Contains("bugs bunny"))
+                heading = Color.FromArgb(252, 211, 77); // warm gold accent fitting adventure games
+            else if (t.Contains("harvest moon"))
+                heading = Color.FromArgb(253, 230, 138);
+            else if (t.Contains("tomba"))
+                heading = Color.FromArgb(249, 168, 212);
+            else if (t.Contains("pepsiman") || t.Contains("bakusou") || t.Contains("digimon"))
+                heading = Color.FromArgb(96, 196, 255);
+            else if (t.Contains("scooby") || t.Contains("hugo"))
+                heading = Color.FromArgb(110, 231, 183);
+            else if (t.Contains("lilo"))
+                heading = Color.FromArgb(103, 232, 249);
+            else if (t.Contains("bug's life"))
+                heading = Color.FromArgb(190, 242, 100);
+            else if (t.Contains("dalmatians") || t.Contains("mickey"))
+                heading = Color.FromArgb(252, 165, 165);
+
+            Color bg = Blend(Color.FromArgb(10, 13, 22), a, 0.06f);
+            Color card = Blend(Color.FromArgb(17, 22, 36), a, 0.07f);
+            Color inp = Blend(Color.FromArgb(23, 30, 46), b, 0.06f);
+            Color bdr = Blend(Color.FromArgb(40, 50, 74), a, 0.16f);
+
+            // Apply globally to LTheme statics so every custom control inherits the game's theme!
+            Bg = bg; Card = card; Input = inp; InputHover = Blend(inp, a, 0.18f);
+            Border = bdr; BorderLight = Blend(bdr, a, 0.40f); Gold = heading;
+
+            return new GameVisualTheme
+            {
+                AccentA = a, AccentB = b, Heading = heading,
+                Bg = bg, Card = card, Input = inp, Border = bdr,
+                TitleFont = font, BtnRadius = rad, IsPill = pill, Initials = init
+            };
+        }
 
         public static GraphicsPath Pill(RectangleF r) { return RoundRect(r, Math.Min(r.Width, r.Height) / 2f); }
         public static GraphicsPath RoundRect(RectangleF r, float radius)
@@ -434,6 +512,7 @@ namespace Ps1NativeLauncher
         private UserSettings _settings;
         private Color _accentA, _accentB;
         private string _initials = "PS";
+        private GameVisualTheme _vt;
         private Image _banner, _iconImg, _logo;
 
         private Panel _pageMain, _pageCtrl, _pageCheat;
@@ -452,7 +531,8 @@ namespace Ps1NativeLauncher
             _settingsPath = Path.Combine(_rootDir, "launcher_settings.json");
             LoadManifest();
             _gameDir = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.gameDir) ? "game" : _manifest.gameDir);
-            LTheme.LookupColors(_manifest.title, _manifest.serial, out _accentA, out _accentB, out _initials);
+            _vt = LTheme.BuildTheme(_manifest.title, _manifest.serial);
+            _accentA = _vt.AccentA; _accentB = _vt.AccentB; _initials = _vt.Initials;
             LoadSettings();
             LoadAssets();
             LoadCheats();
@@ -598,11 +678,11 @@ namespace Ps1NativeLauncher
                     g.DrawPath(ipen, ip);
                 }
 
-                // Title & serial pill
-                using (var ft = new Font("Segoe UI", 18.5f, FontStyle.Bold))
+                // Title & serial pill (uses per-game font family!)
+                using (var ft = new Font(_vt.TitleFont, 19f, FontStyle.Bold))
                 using (var bt = new SolidBrush(Color.White))
                 using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
-                    g.DrawString(_manifest.title, ft, bt, new RectangleF(108, 18, 520, 34), sf);
+                    g.DrawString(_manifest.title, ft, bt, new RectangleF(108, 17, 520, 36), sf);
 
                 var sPill = new RectangleF(108, 58, 96, 22);
                 using (var sp = LTheme.Pill(sPill))
@@ -650,12 +730,12 @@ namespace Ps1NativeLauncher
             };
             Controls.Add(hero);
 
-            // Nav tabs & device status cards inside bottom of hero
-            _tabMain = new LPillBtn { Text = "Main & Grafis", Location = new Point(24, 108), Size = new Size(126, 36) };
+            // Nav tabs & device status cards inside bottom of hero (shape follows game genre!)
+            _tabMain = new LPillBtn { Text = "Main & Grafis", Location = new Point(24, 108), Size = new Size(126, 36), IsPill = _vt.IsPill, Radius = _vt.BtnRadius };
             _tabMain.Click += (s, e) => SwitchTab("main");
-            _tabCtrl = new LPillBtn { Text = "Kontrol", Location = new Point(158, 108), Size = new Size(98, 36) };
+            _tabCtrl = new LPillBtn { Text = "Kontrol", Location = new Point(158, 108), Size = new Size(98, 36), IsPill = _vt.IsPill, Radius = _vt.BtnRadius };
             _tabCtrl.Click += (s, e) => SwitchTab("ctrl");
-            _tabCheat = new LPillBtn { Text = "Cheat (0/" + _cheatSections.Count + ")", Location = new Point(264, 108), Size = new Size(122, 36) };
+            _tabCheat = new LPillBtn { Text = "Cheat (0/" + _cheatSections.Count + ")", Location = new Point(264, 108), Size = new Size(122, 36), IsPill = _vt.IsPill, Radius = _vt.BtnRadius };
             _tabCheat.Click += (s, e) => SwitchTab("cheat");
             hero.Controls.AddRange(new Control[] { _tabMain, _tabCtrl, _tabCheat });
 
@@ -713,13 +793,13 @@ namespace Ps1NativeLauncher
             var btnPlay = new LPillBtn
             {
                 Text = "MAIN GAME",
-                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                Font = new Font(_vt.TitleFont, 11.5f, FontStyle.Bold),
                 ForeColor = Color.White,
                 FillA = _accentA,
                 FillB = _accentB,
                 ShowBorder = false,
-                IsPill = false,
-                Radius = 10f,
+                IsPill = _vt.IsPill,
+                Radius = _vt.BtnRadius,
                 Size = new Size(216, 44),
                 Location = new Point(ClientSize.Width - 240, 32)
             };
@@ -835,7 +915,7 @@ namespace Ps1NativeLauncher
 
         private void AddPresetBtn(Control parent, string text, int x, int w, Action onClick)
         {
-            var b = new LPillBtn { Text = text, Location = new Point(x, 80), Size = new Size(w, 28), FillA = LTheme.Input, FillB = LTheme.Input, BorderColor = LTheme.BorderLight, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold) };
+            var b = new LPillBtn { Text = text, Location = new Point(x, 80), Size = new Size(w, 28), FillA = LTheme.Input, FillB = LTheme.Input, BorderColor = LTheme.BorderLight, IsPill = _vt.IsPill, Radius = Math.Min(_vt.BtnRadius, 6f), Font = new Font("Segoe UI", 8.2f, FontStyle.Bold) };
             b.Click += (s, e) => onClick();
             parent.Controls.Add(b);
         }
