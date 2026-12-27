@@ -1517,7 +1517,17 @@ namespace Ps1NativeLauncher
             if (gpu.Contains("software")) args.Add("--renderer software");
             else if (gpu.Contains("opengl") || gpu.Contains("auto")) args.Add("--renderer gl");
 
-            try { Process.Start(new ProcessStartInfo(rp, string.Join(" ", args.ToArray())) { WorkingDirectory = Path.GetDirectoryName(rp) ?? _rootDir, UseShellExecute = false }); }
+            try
+            {
+                var psi = new ProcessStartInfo(rp, string.Join(" ", args.ToArray()))
+                {
+                    WorkingDirectory = Path.GetDirectoryName(rp) ?? _rootDir,
+                    UseShellExecute = false
+                };
+                int sc = _settings.scale >= 1 && _settings.scale <= 4 ? _settings.scale : 2;
+                psi.EnvironmentVariables["PSX_INTERNAL_RESOLUTION"] = sc + "x";
+                Process.Start(psi);
+            }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
     }
