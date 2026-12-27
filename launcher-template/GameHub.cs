@@ -235,8 +235,13 @@ namespace Ps1NativeHub
             {
                 try { using (var fs = new FileStream(bp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) Banner = new Bitmap(t); } catch { }
             }
+            string ipPng = Path.Combine(folderPath, "game", "icon.png");
             string ip = Path.Combine(folderPath, "game", "icon.ico");
-            if (File.Exists(ip))
+            if (File.Exists(ipPng))
+            {
+                try { using (var fs = new FileStream(ipPng, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) IconImg = new Bitmap(t); } catch { }
+            }
+            else if (File.Exists(ip))
             {
                 try { using (var ico = new Icon(ip, 64, 64)) IconImg = ico.ToBitmap(); } catch { }
             }

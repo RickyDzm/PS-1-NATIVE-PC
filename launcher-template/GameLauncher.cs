@@ -520,8 +520,10 @@ namespace Ps1NativeLauncher
             string lp = Path.Combine(_gameDir, "creator_logo.png");
             if (!File.Exists(lp)) lp = Path.Combine(_rootDir, "creator_logo.png");
             if (File.Exists(lp)) { try { using (var fs = new FileStream(lp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) _logo = new Bitmap(t); } catch { } }
+            string ipPng = Path.Combine(_gameDir, "icon.png");
             string ip = Path.Combine(_gameDir, "icon.ico");
-            if (File.Exists(ip)) { try { Icon = new Icon(ip); _iconImg = Icon.ToBitmap(); } catch { } }
+            if (File.Exists(ipPng)) { try { using (var fs = new FileStream(ipPng, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) _iconImg = new Bitmap(t); } catch { } }
+            if (File.Exists(ip)) { try { Icon = new Icon(ip); if (_iconImg == null) _iconImg = Icon.ToBitmap(); } catch { } }
         }
 
         private void LoadCheats()
