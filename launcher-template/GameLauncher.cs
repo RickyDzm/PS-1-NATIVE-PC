@@ -765,7 +765,7 @@ namespace Ps1NativeLauncher
 
             footer.Controls.Add(new Label
             {
-                Text = "Di game:  F1 Menu cepat  |  F5 Simpan cepat  |  F8 Muat cepat  |  F11 Layar penuh",
+                Text = "Di game:  F10 Menu cepat  |  F5 Simpan cepat  |  Shift+F5 Muat cepat  |  F7 Save State  |  Alt+Enter Layar penuh",
                 ForeColor = LTheme.Muted,
                 Font = new Font("Segoe UI", 8.2f),
                 AutoSize = true,
@@ -891,7 +891,7 @@ namespace Ps1NativeLauncher
             AddRowDrop(c2, "Kontroler:", 18, 122, out _ctrlBox, new[] { "DualShock", "Analog", "Digital" }, _settings.controller);
 
             _chkWide = AddChk(c2, "Layar Lebar (16:9)", 412, 125, _settings.widescreen, 155);
-            _chkFull = AddChk(c2, "Layar Penuh (F11)", 580, 125, _settings.fullscreen, 155);
+            _chkFull = AddChk(c2, "Layar Penuh (Alt+Enter)", 580, 125, _settings.fullscreen, 175);
             _chkPgxp = AddChk(c2, "PGXP Anti-Wobble", 18, 160, _settings.pgxp, 168);
             _chkFastCd = AddChk(c2, "Fast CD Loading", 210, 160, _settings.fastCd, 155);
             _chkAudio = AddChk(c2, "Audio Aktif", 412, 160, _settings.audioEnabled, 130);
@@ -1022,22 +1022,22 @@ namespace Ps1NativeLauncher
                 using (var bCap = new SolidBrush(LTheme.Muted))
                     g.DrawString("DualShock  \u00B7  SDL3 / XInput", fCap, bCap, new RectangleF(padBox.X, padBox.Bottom - 28, padBox.Width, 20), sf);
 
-                // Right 2-column keycap binding rows (separated L1/L2/R1/R2 & Start/Select, themed per game!)
+                // Right 2-column keycap binding rows (separated L1/L2/R1/R2 & Start/Select, matching psxrecomp keybinds.ini defaults!)
                 string[][] col1 = {
-                    new[] { "D-Pad / Arah", "Panah", "WASD" },
-                    new[] { "Cross (\u00D7)", "Z", "Enter" },
-                    new[] { "Circle (\u25CB)", "X", "Bksp" },
-                    new[] { "Square (\u25A1)", "A", "" },
-                    new[] { "Triangle (\u25B3)", "S", "" },
+                    new[] { "D-Pad / Arah", "Panah", "" },
+                    new[] { "Cross (\u00D7)", "X", "" },
+                    new[] { "Circle (\u25CB)", "S", "" },
+                    new[] { "Square (\u25A1)", "Z", "" },
+                    new[] { "Triangle (\u25B3)", "A", "" },
                     new[] { "Start", "Enter", "" }
                 };
                 string[][] col2 = {
                     new[] { "L1", "Q", "" },
-                    new[] { "L2", "1", "" },
-                    new[] { "R1", "E", "" },
-                    new[] { "R2", "3", "" },
-                    new[] { "Select", "Shift", "" },
-                    new[] { "Analog", "Tab", "" }
+                    new[] { "L2", "E", "" },
+                    new[] { "R1", "W", "" },
+                    new[] { "R2", "R", "" },
+                    new[] { "Select", "RShift", "" },
+                    new[] { "L3 / R3", "T", "Y" }
                 };
                 DrawKeyRows(g, 304, 42, col1, _accentA);
                 DrawKeyRows(g, 558, 42, col2, _accentB);
@@ -1051,10 +1051,10 @@ namespace Ps1NativeLauncher
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
                 string[][] hotkeys = {
-                    new[] { "F1", "Menu Cepat" },
+                    new[] { "F10", "Menu Cepat" },
                     new[] { "F5", "Simpan Cepat" },
-                    new[] { "F8", "Muat Cepat" },
-                    new[] { "F11", "Layar Penuh" }
+                    new[] { "Sh+F5", "Muat Cepat" },
+                    new[] { "Alt+Ent", "Layar Penuh" }
                 };
                 float hx = 18;
                 foreach (var hk in hotkeys)
@@ -1067,10 +1067,10 @@ namespace Ps1NativeLauncher
                         g.FillPath(cbg, cp);
                         g.DrawPath(cpen, cp);
                     }
-                    DrawKeycap(g, hk[0], hx + 8, 50, 44, _accentA);
+                    DrawKeycap(g, hk[0], hx + 8, 50, 58, _accentA);
                     using (var fl = new Font("Segoe UI", 8.6f, FontStyle.Bold))
                     using (var bl = new SolidBrush(LTheme.Text))
-                        g.DrawString(hk[1], fl, bl, hx + 60, 54);
+                        g.DrawString(hk[1], fl, bl, hx + 74, 54);
                     hx += 196;
                 }
                 using (var dot = new SolidBrush(LTheme.Ok))
