@@ -523,6 +523,9 @@ namespace Ps1NativeLauncher
         private LCheck _chkWide, _chkFull, _chkPgxp, _chkFastCd, _chkAudio;
         private CheckedListBox _cheatList;
         private readonly List<string> _cheatSections = new List<string>();
+        private readonly Dictionary<string, string> _binds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, LPillBtn> _bindButtons = new Dictionary<string, LPillBtn>(StringComparer.OrdinalIgnoreCase);
+        private string _capturingBind;
         private string _cheatFile;
 
         public LauncherForm()
@@ -623,6 +626,7 @@ namespace Ps1NativeLauncher
         private void BuildUi()
         {
             Text = _manifest.title + " - Launcher " + AppVersion;
+            KeyPreview = true;
             Size = new Size(866, 760);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -942,9 +946,228 @@ namespace Ps1NativeLauncher
             return c;
         }
 
+        private string GetBinDir()
+        {
+            string rp = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.runner) ? @"bin\ps1run.exe" : _manifest.runner);
+            return Path.GetDirectoryName(rp) ?? _rootDir;
+        }
+
+        private void ApplyWasdPreset()
+        {
+            _binds["up"] = "W, Up"; _binds["down"] = "S, Down"; _binds["left"] = "A, Left"; _binds["right"] = "D, Right";
+            _binds["ls_up"] = "W, Up"; _binds["ls_down"] = "S, Down"; _binds["ls_left"] = "A, Left"; _binds["ls_right"] = "D, Right";
+            _binds["cross"] = "K"; _binds["circle"] = "L"; _binds["square"] = "J"; _binds["triangle"] = "I";
+            _binds["l1"] = "Q"; _binds["l2"] = "1"; _binds["r1"] = "E"; _binds["r2"] = "3";
+            _binds["l3"] = "T"; _binds["r3"] = "Y";
+            _binds["start"] = "Return"; _binds["select"] = "Right Shift";
+            _binds["rs_up"] = "None"; _binds["rs_down"] = "None"; _binds["rs_left"] = "None"; _binds["rs_right"] = "None";
+        }
+
+        private void ApplyArrowPreset()
+        {
+            _binds["up"] = "Up"; _binds["down"] = "Down"; _binds["left"] = "Left"; _binds["right"] = "Right";
+            _binds["ls_up"] = "Up"; _binds["ls_down"] = "Down"; _binds["ls_left"] = "Left"; _binds["ls_right"] = "Right";
+            _binds["cross"] = "X"; _binds["circle"] = "S"; _binds["square"] = "Z"; _binds["triangle"] = "A";
+            _binds["l1"] = "Q"; _binds["l2"] = "E"; _binds["r1"] = "W"; _binds["r2"] = "R";
+            _binds["l3"] = "T"; _binds["r3"] = "Y";
+            _binds["start"] = "Return"; _binds["select"] = "Right Shift";
+            _binds["rs_up"] = "None"; _binds["rs_down"] = "None"; _binds["rs_left"] = "None"; _binds["rs_right"] = "None";
+        }
+
+        private void LoadKeybindsIni()
+        {
+            ApplyWasdPreset();
+            string path = Path.Combine(GetBinDir(), "keybinds.ini");
+            if (!File.Exists(path)) return;
+            try
+            {
+                bool inP1 = false;
+                foreach (var raw in File.ReadAllLines(path, Encoding.UTF8))
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0 || line.StartsWith("#") || line.StartsWith(";")) continue;
+                    if (line.StartsWith("[") && line.EndsWith("]"))
+                    {
+                        inP1 = string.Equals(line.Substring(1, line.Length - 2).Trim(), "player1", StringComparison.OrdinalIgnoreCase);
+                        continue;
+                    }
+                    if (!inP1) continue;
+                    int eq = line.IndexOf('=');
+                    if (eq <= 0) continue;
+                    string k = line.Substring(0, eq).Trim().ToLowerInvariant();
+                    string v = line.Substring(eq + 1).Trim();
+                    if (_binds.ContainsKey(k) && v.Length > 0) _binds[k] = v;
+                }
+            }
+            catch { }
+        }
+
+        private void SaveKeybindsIni()
+        {
+            try
+            {
+                string binDir = GetBinDir();
+                if (!Directory.Exists(binDir)) return;
+                string path = Path.Combine(binDir, "keybinds.ini");
+                string[] keys = {
+                    "up","down","left","right","cross","circle","square","triangle",
+                    "l1","r1","l2","r2","l3","r3","start","select",
+                    "ls_up","ls_down","ls_left","ls_right","rs_up","rs_down","rs_left","rs_right"
+                };
+                var sb = new StringBuilder();
+                sb.AppendLine("# PSXRecomp Keyboard Keybinds (configured by PS1 Native Launcher)");
+                sb.AppendLine("[player1]");
+                foreach (var k in keys)
+                {
+                    string v;
+                    if (!_binds.TryGetValue(k, out v) || string.IsNullOrEmpty(v)) v = "None";
+                    sb.AppendLine(k.PadRight(9) + " = " + v);
+                }
+                sb.AppendLine();
+                File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
+        private static string KeysToSdlName(Keys k)
+        {
+            Keys baseKey = k & Keys.KeyCode;
+            if (baseKey >= Keys.A && baseKey <= Keys.Z) return baseKey.ToString();
+            if (baseKey >= Keys.D0 && baseKey <= Keys.D9) return ((char)('0' + (baseKey - Keys.D0))).ToString();
+            if (baseKey >= Keys.F1 && baseKey <= Keys.F12) return baseKey.ToString();
+            switch (baseKey)
+            {
+                case Keys.Up: return "Up";
+                case Keys.Down: return "Down";
+                case Keys.Left: return "Left";
+                case Keys.Right: return "Right";
+                case Keys.Return: return "Return";
+                case Keys.Space: return "Space";
+                case Keys.Tab: return "Tab";
+                case Keys.Back: return "Backspace";
+                case Keys.RShiftKey: case Keys.ShiftKey: return "Right Shift";
+                case Keys.LShiftKey: return "Left Shift";
+                case Keys.LControlKey: case Keys.ControlKey: return "Left Ctrl";
+                case Keys.RControlKey: return "Right Ctrl";
+                case Keys.LMenu: case Keys.Menu: return "Left Alt";
+                case Keys.RMenu: return "Right Alt";
+                case Keys.Oemcomma: return ",";
+                case Keys.OemPeriod: return ".";
+                case Keys.OemMinus: return "-";
+                case Keys.Oemplus: return "=";
+                case Keys.OemPipe: return "Backslash";
+                default: return baseKey.ToString();
+            }
+        }
+
+        private static string FormatKeyDisplay(string val)
+        {
+            if (string.IsNullOrEmpty(val)) return "None";
+            string p = val.Split(',')[0].Trim();
+            if (p.Equals("Return", StringComparison.OrdinalIgnoreCase)) return "Enter";
+            if (p.Equals("Right Shift", StringComparison.OrdinalIgnoreCase)) return "RShift";
+            if (p.Equals("Left Shift", StringComparison.OrdinalIgnoreCase)) return "LShift";
+            if (p.Equals("Right Ctrl", StringComparison.OrdinalIgnoreCase)) return "RCtrl";
+            if (p.Equals("Left Ctrl", StringComparison.OrdinalIgnoreCase)) return "LCtrl";
+            if (p.Equals("Backspace", StringComparison.OrdinalIgnoreCase)) return "Bksp";
+            return p;
+        }
+
+        private void RefreshBindButtons()
+        {
+            foreach (var kv in _bindButtons)
+            {
+                bool active = string.Equals(_capturingBind, kv.Key, StringComparison.OrdinalIgnoreCase);
+                kv.Value.Text = active ? "Tekan..." : FormatKeyDisplay(_binds.ContainsKey(kv.Key) ? _binds[kv.Key] : "None");
+                kv.Value.FillA = active ? _accentA : LTheme.Input;
+                kv.Value.FillB = active ? _accentB : LTheme.Input;
+                kv.Value.ForeColor = active ? Color.FromArgb(14, 14, 18) : LTheme.Text;
+                kv.Value.BorderColor = active ? _accentA : LTheme.Border;
+                kv.Value.Invalidate();
+            }
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (_capturingBind != null)
+            {
+                Keys baseKey = keyData & Keys.KeyCode;
+                if (baseKey == Keys.Escape)
+                {
+                    _capturingBind = null;
+                    RefreshBindButtons();
+                    return true;
+                }
+                string sdl = KeysToSdlName(keyData);
+                string key = _capturingBind;
+                _binds[key] = sdl;
+                if (key == "up") _binds["ls_up"] = sdl;
+                else if (key == "down") _binds["ls_down"] = sdl;
+                else if (key == "left") _binds["ls_left"] = sdl;
+                else if (key == "right") _binds["ls_right"] = sdl;
+                _capturingBind = null;
+                SaveKeybindsIni();
+                RefreshBindButtons();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         private void BuildCtrlPage()
         {
-            var c = MakeCard(_pageCtrl, "Pemetaan Kontrol PS1  (Keyboard & DualShock)", 4, 304);
+            LoadKeybindsIni();
+            var c = MakeCard(_pageCtrl, "Pemetaan Kontrol PS1  (Klik tombol untuk ubah)", 4, 304);
+
+            var btnWasd = new LPillBtn
+            {
+                Text = "Preset: WASD",
+                Font = new Font("Segoe UI", 8.0f, FontStyle.Bold),
+                FillA = _accentA, FillB = _accentB,
+                ForeColor = Color.FromArgb(18, 14, 10),
+                ShowBorder = false, IsPill = true,
+                Size = new Size(102, 24), Location = new Point(576, 10)
+            };
+            btnWasd.Click += (s, e) => { _capturingBind = null; ApplyWasdPreset(); SaveKeybindsIni(); RefreshBindButtons(); };
+            c.Controls.Add(btnWasd);
+
+            var btnArrow = new LPillBtn
+            {
+                Text = "Preset: Panah",
+                Font = new Font("Segoe UI", 8.0f, FontStyle.Bold),
+                FillA = LTheme.Input, FillB = LTheme.Input,
+                ForeColor = LTheme.Text, BorderColor = LTheme.Border,
+                IsPill = true,
+                Size = new Size(102, 24), Location = new Point(686, 10)
+            };
+            btnArrow.Click += (s, e) => { _capturingBind = null; ApplyArrowPreset(); SaveKeybindsIni(); RefreshBindButtons(); };
+            c.Controls.Add(btnArrow);
+
+            string[,] col1 = {
+                { "up", "D-Pad Atas" },
+                { "down", "D-Pad Bawah" },
+                { "left", "D-Pad Kiri" },
+                { "right", "D-Pad Kanan" },
+                { "cross", "Cross (\u00D7)" },
+                { "circle", "Circle (\u25CB)" },
+                { "square", "Square (\u25A1)" },
+                { "triangle", "Triangle (\u25B3)" }
+            };
+            string[,] col2 = {
+                { "l1", "L1" },
+                { "l2", "L2" },
+                { "r1", "R1" },
+                { "r2", "R2" },
+                { "start", "Start" },
+                { "select", "Select" },
+                { "l3", "L3 (Analog)" },
+                { "r3", "R3 (Analog)" }
+            };
+
+            _bindButtons.Clear();
+            AddBindColumn(c, col1, 304, 44);
+            AddBindColumn(c, col2, 554, 44);
+            RefreshBindButtons();
+
             c.Paint += (s, e) =>
             {
                 var g = e.Graphics;
@@ -1018,29 +1241,12 @@ namespace Ps1NativeLauncher
                 DrawFaceBtn(g, cx + 34, cy - 5, "\u25A1", Color.FromArgb(244, 114, 182));  // Square pink
 
                 using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                using (var fCap = new Font("Segoe UI", 8.2f, FontStyle.Bold))
+                using (var fCap = new Font("Segoe UI", 8.0f, FontStyle.Bold))
                 using (var bCap = new SolidBrush(LTheme.Muted))
-                    g.DrawString("DualShock  \u00B7  SDL3 / XInput", fCap, bCap, new RectangleF(padBox.X, padBox.Bottom - 28, padBox.Width, 20), sf);
+                    g.DrawString("Klik tombol kanan untuk ubah  \u00B7  Esc batal", fCap, bCap, new RectangleF(padBox.X + 4, padBox.Bottom - 26, padBox.Width - 8, 20), sf);
 
-                // Right 2-column keycap binding rows (separated L1/L2/R1/R2 & Start/Select, matching psxrecomp keybinds.ini defaults!)
-                string[][] col1 = {
-                    new[] { "D-Pad / Arah", "Panah", "" },
-                    new[] { "Cross (\u00D7)", "X", "" },
-                    new[] { "Circle (\u25CB)", "S", "" },
-                    new[] { "Square (\u25A1)", "Z", "" },
-                    new[] { "Triangle (\u25B3)", "A", "" },
-                    new[] { "Start", "Enter", "" }
-                };
-                string[][] col2 = {
-                    new[] { "L1", "Q", "" },
-                    new[] { "L2", "E", "" },
-                    new[] { "R1", "W", "" },
-                    new[] { "R2", "R", "" },
-                    new[] { "Select", "RShift", "" },
-                    new[] { "L3 / R3", "T", "Y" }
-                };
-                DrawKeyRows(g, 304, 42, col1, _accentA);
-                DrawKeyRows(g, 558, 42, col2, _accentB);
+                DrawBindRowFrames(g, col1, 304, 44);
+                DrawBindRowFrames(g, col2, 554, 44);
             };
 
             // Bottom card: In-game hotkeys & gamepad status
@@ -1228,11 +1434,70 @@ namespace Ps1NativeLauncher
             catch { }
         }
 
+        private void AddBindColumn(Panel parent, string[,] rows, int x, int y0)
+        {
+            for (int i = 0; i < rows.GetLength(0); i++)
+            {
+                string key = rows[i, 0];
+                int y = y0 + i * 30;
+                var btn = new LPillBtn
+                {
+                    Text = "...",
+                    Font = new Font("Segoe UI", 8.0f, FontStyle.Bold),
+                    FillA = LTheme.Input,
+                    FillB = LTheme.Input,
+                    BorderColor = LTheme.Border,
+                    ForeColor = LTheme.Text,
+                    IsPill = false,
+                    Radius = 6f,
+                    Size = new Size(92, 22),
+                    Location = new Point(x + 134, y + 2)
+                };
+                string bindKey = key;
+                btn.Click += (s, e) =>
+                {
+                    _capturingBind = (_capturingBind == bindKey) ? null : bindKey;
+                    RefreshBindButtons();
+                    Focus();
+                };
+                parent.Controls.Add(btn);
+                _bindButtons[key] = btn;
+            }
+        }
+
+        private void DrawBindRowFrames(Graphics g, string[,] rows, int x, int y0)
+        {
+            using (var fLbl = new Font("Segoe UI", 8.4f, FontStyle.Bold))
+            using (var bLbl = new SolidBrush(LTheme.Text))
+            {
+                for (int i = 0; i < rows.GetLength(0); i++)
+                {
+                    int y = y0 + i * 30;
+                    var r = new RectangleF(x, y, 234, 26);
+                    using (var rp = LTheme.RoundRect(r, 7f))
+                    using (var bg = new SolidBrush(Color.FromArgb(14, 18, 30)))
+                    using (var pen = new Pen(LTheme.Border, 1f))
+                    {
+                        g.FillPath(bg, rp);
+                        g.DrawPath(pen, rp);
+                    }
+                    g.DrawString(rows[i, 1], fLbl, bLbl, x + 10, y + 5);
+                }
+            }
+        }
+
+        private void EnsureKeybindsIni()
+        {
+            string path = Path.Combine(GetBinDir(), "keybinds.ini");
+            if (!File.Exists(path)) SaveKeybindsIni();
+        }
+
         private void LaunchRunner()
         {
             SaveSettings();
             string rp = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.runner) ? @"bin\ps1run.exe" : _manifest.runner);
             EnsureKeyMapIni(Path.GetDirectoryName(rp));
+            EnsureKeybindsIni();
             if (!File.Exists(rp))
             {
                 MessageBox.Show(this, "Executable tidak ditemukan:\n" + rp, "Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
