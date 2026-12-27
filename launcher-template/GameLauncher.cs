@@ -526,6 +526,22 @@ namespace Ps1NativeLauncher
         private readonly Dictionary<string, string> _binds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, LPillBtn> _bindButtons = new Dictionary<string, LPillBtn>(StringComparer.OrdinalIgnoreCase);
         private string _capturingBind;
+        private Process _gameProc;
+        private Timer _hotkeyTimer;
+        private bool _f1Registered;
+        private QuickMenuForm _quickMenu;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool SetForegroundWindow(IntPtr hWnd);
+        private const int HOTKEY_ID_F1 = 1001;
+        private const int WM_HOTKEY = 0x0312;
+        private const uint VK_F1 = 0x70;
         private string _cheatFile;
 
         public LauncherForm()
@@ -1530,9 +1546,183 @@ namespace Ps1NativeLauncher
                 psi.EnvironmentVariables["PSX_X_LOG_ASYNC"] = "1";
                 psi.EnvironmentVariables["PSX_X_AUDIO_FAST_RESUME"] = "1";
                 psi.EnvironmentVariables["PSX_LOW_LATENCY_INPUT"] = "1";
-                Process.Start(psi);
+                _gameProc = Process.Start(psi);
+                StartF1Watcher(savesDir);
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        private void StartF1Watcher(string savesDir)
+        {
+            StopF1Watcher();
+            _hotkeyTimer = new Timer { Interval = 250 };
+            _hotkeyTimer.Tick += (s, e) =>
+            {
+                if (_gameProc == null || _gameProc.HasExited)
+                {
+                    if (_quickMenu != null && !_quickMenu.IsDisposed) { _quickMenu.Close(); _quickMenu = null; }
+                    StopF1Watcher();
+                    return;
+                }
+                IntPtr gameHwnd = _gameProc.MainWindowHandle;
+                IntPtr fg = GetForegroundWindow();
+                bool isGameFg = (gameHwnd != IntPtr.Zero && fg == gameHwnd) ||
+                                (_quickMenu != null && !_quickMenu.IsDisposed && fg == _quickMenu.Handle);
+                if (isGameFg && !_f1Registered)
+                {
+                    _f1Registered = RegisterHotKey(Handle, HOTKEY_ID_F1, 0, VK_F1);
+                }
+                else if (!isGameFg && _f1Registered)
+                {
+                    UnregisterHotKey(Handle, HOTKEY_ID_F1);
+                    _f1Registered = false;
+                }
+            };
+            _hotkeyTimer.Tag = savesDir;
+            _hotkeyTimer.Start();
+        }
+
+        private void StopF1Watcher()
+        {
+            if (_hotkeyTimer != null) { _hotkeyTimer.Stop(); _hotkeyTimer.Dispose(); _hotkeyTimer = null; }
+            if (_f1Registered) { try { UnregisterHotKey(Handle, HOTKEY_ID_F1); } catch { } _f1Registered = false; }
+        }
+
+        private void SendKeyToGame(string sendKey)
+        {
+            if (_quickMenu != null && !_quickMenu.IsDisposed) { _quickMenu.Close(); _quickMenu = null; }
+            if (_gameProc == null || _gameProc.HasExited) return;
+            IntPtr h = _gameProc.MainWindowHandle;
+            if (h != IntPtr.Zero) SetForegroundWindow(h);
+            var t = new Timer { Interval = 80 };
+            t.Tick += (s, e) =>
+            {
+                t.Stop();
+                t.Dispose();
+                try { SendKeys.SendWait(sendKey); } catch { }
+            };
+            t.Start();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_HOTKEY && m.WParam.ToInt32() == HOTKEY_ID_F1)
+            {
+                if (_quickMenu != null && !_quickMenu.IsDisposed)
+                {
+                    _quickMenu.Close();
+                    _quickMenu = null;
+                    if (_gameProc != null && !_gameProc.HasExited && _gameProc.MainWindowHandle != IntPtr.Zero)
+                        SetForegroundWindow(_gameProc.MainWindowHandle);
+                }
+                else
+                {
+                    string savesDir = (_hotkeyTimer != null && _hotkeyTimer.Tag is string)
+                        ? (string)_hotkeyTimer.Tag : Path.Combine(_rootDir, "saves");
+                    _quickMenu = new QuickMenuForm(_manifest.title, _accentA, _accentB,
+                        () => SendKeyToGame(""),
+                        () => SendKeyToGame("{F5}"),
+                        () => SendKeyToGame("{F8}"),
+                        () => SendKeyToGame("{F11}"),
+                        () => { try { Process.Start("explorer.exe", savesDir); } catch { } },
+                        () => { if (_quickMenu != null && !_quickMenu.IsDisposed) _quickMenu.Close(); WindowState = FormWindowState.Normal; Activate(); },
+                        () => { if (_quickMenu != null && !_quickMenu.IsDisposed) _quickMenu.Close(); try { if (_gameProc != null && !_gameProc.HasExited) _gameProc.CloseMainWindow(); } catch { } });
+                    _quickMenu.Show();
+                    _quickMenu.Activate();
+                }
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            StopF1Watcher();
+            if (_quickMenu != null && !_quickMenu.IsDisposed) _quickMenu.Close();
+            base.OnFormClosing(e);
+        }
+    }
+
+    internal sealed class QuickMenuForm : Form
+    {
+        private readonly Color _accentA, _accentB;
+
+        public QuickMenuForm(string title, Color a, Color b,
+            Action onResume, Action onSave, Action onLoad, Action onFull,
+            Action onSaves, Action onLauncher, Action onQuit)
+        {
+            _accentA = a; _accentB = b;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            TopMost = true;
+            ShowInTaskbar = false;
+            Size = new Size(340, 396);
+            BackColor = Color.FromArgb(14, 18, 30);
+            DoubleBuffered = true;
+            KeyPreview = true;
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape || e.KeyCode == Keys.F1) { Close(); if (onResume != null) onResume(); } };
+
+            Controls.Add(new Label
+            {
+                Text = "MENU CEPAT  \u00B7  F1",
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
+                ForeColor = a,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Location = new Point(16, 16),
+                Size = new Size(308, 18)
+            });
+            Controls.Add(new Label
+            {
+                Text = string.IsNullOrEmpty(title) ? "PS1 Native Game" : title,
+                Font = new Font("Segoe UI", 11.2f, FontStyle.Bold),
+                ForeColor = Color.White,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Location = new Point(16, 36),
+                Size = new Size(308, 24)
+            });
+
+            string[] labels = {
+                "Lanjutkan Game",
+                "Simpan Cepat  (F5)",
+                "Muat Cepat  (F8)",
+                "Layar Penuh  (F11)",
+                "Buka Folder Saves",
+                "Buka Launcher",
+                "Keluar Game"
+            };
+            Action[] actions = { onResume, onSave, onLoad, onFull, onSaves, onLauncher, onQuit };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                bool primary = (i == 0);
+                bool danger = (i == labels.Length - 1);
+                var btn = new LPillBtn
+                {
+                    Text = labels[i],
+                    Font = new Font("Segoe UI", 9.4f, FontStyle.Bold),
+                    FillA = primary ? a : (danger ? Color.FromArgb(140, 32, 42) : Color.FromArgb(26, 34, 54)),
+                    FillB = primary ? b : (danger ? Color.FromArgb(110, 22, 32) : Color.FromArgb(26, 34, 54)),
+                    BorderColor = primary ? a : (danger ? Color.FromArgb(180, 56, 68) : Color.FromArgb(52, 66, 98)),
+                    ForeColor = primary ? Color.FromArgb(16, 14, 10) : Color.White,
+                    ShowBorder = !primary,
+                    IsPill = false,
+                    Radius = 9f,
+                    Size = new Size(292, 38),
+                    Location = new Point(24, 72 + i * 44)
+                };
+                Action act = actions[i];
+                btn.Click += (s, e) => { if (act != null) act(); };
+                Controls.Add(btn);
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var pen = new Pen(_accentA, 2f))
+                e.Graphics.DrawRectangle(pen, 1, 1, Width - 3, Height - 3);
         }
     }
 
