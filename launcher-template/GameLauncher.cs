@@ -864,24 +864,197 @@ namespace Ps1NativeLauncher
 
         private void BuildCtrlPage()
         {
-            var c = MakeCard(_pageCtrl, "Pemetaan Kontrol Keyboard & Stick / DualShock", 4, 300);
-            string[] rows = {
-                "D-Pad              :  Panah / W A S D",
-                "Tombol Cross (X)   :  Z / Enter",
-                "Tombol Circle (O)  :  X / Backspace",
-                "Tombol Square      :  A",
-                "Tombol Triangle    :  S",
-                "L1 / R1            :  Q / E",
-                "L2 / R2            :  1 / 3",
-                "Start / Select     :  Enter / Shift",
-                "Gamepad USB / XInput otomatis terdeteksi di dalam game."
-            };
-            int y = 48;
-            foreach (var r in rows)
+            var c = MakeCard(_pageCtrl, "Pemetaan Kontrol PS1  (Keyboard & DualShock)", 4, 304);
+            c.Paint += (s, e) =>
             {
-                c.Controls.Add(new Label { Text = r, ForeColor = LTheme.Text, Font = new Font("Consolas", 9.6f), AutoSize = true, Location = new Point(22, y) });
-                y += 26;
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+                // Left visual DualShock silhouette card
+                var padBox = new RectangleF(18, 42, 266, 240);
+                using (var pp = LTheme.RoundRect(padBox, 12f))
+                using (var pbg = new SolidBrush(Color.FromArgb(200, 12, 16, 28)))
+                using (var ppen = new Pen(LTheme.Border, 1f))
+                {
+                    g.FillPath(pbg, pp);
+                    g.DrawPath(ppen, pp);
+                }
+
+                // Stylized DualShock controller centered inside padBox
+                float cx = padBox.X + padBox.Width / 2f;
+                float cy = padBox.Y + 118f;
+                // Shoulder bars L1/R1
+                using (var sbr = new SolidBrush(Color.FromArgb(46, 58, 86)))
+                {
+                    g.FillPath(sbr, LTheme.RoundRect(new RectangleF(cx - 88, cy - 52, 48, 12), 5f));
+                    g.FillPath(sbr, LTheme.RoundRect(new RectangleF(cx + 40, cy - 52, 48, 12), 5f));
+                }
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                using (var fSm = new Font("Segoe UI", 6.8f, FontStyle.Bold))
+                using (var bSm = new SolidBrush(LTheme.Muted))
+                {
+                    g.DrawString("L1 / L2", fSm, bSm, new RectangleF(cx - 92, cy - 68, 56, 14), sf);
+                    g.DrawString("R1 / R2", fSm, bSm, new RectangleF(cx + 36, cy - 68, 56, 14), sf);
+                }
+                // Controller grips + body
+                using (var bodyBr = new LinearGradientBrush(new RectangleF(cx - 102, cy - 42, 204, 108),
+                    Color.FromArgb(44, 54, 78), Color.FromArgb(24, 30, 46), 90f))
+                using (var bodyPen = new Pen(_accentA, 1.4f))
+                {
+                    g.FillEllipse(bodyBr, cx - 100, cy - 26, 66, 98);
+                    g.FillEllipse(bodyBr, cx + 34, cy - 26, 66, 98);
+                    g.FillPath(bodyBr, LTheme.RoundRect(new RectangleF(cx - 92, cy - 42, 184, 78), 30f));
+                    g.DrawPath(bodyPen, LTheme.RoundRect(new RectangleF(cx - 92, cy - 42, 184, 78), 30f));
+                }
+                // D-Pad cross
+                using (var dbr = new SolidBrush(Color.FromArgb(18, 22, 34)))
+                {
+                    g.FillPath(dbr, LTheme.RoundRect(new RectangleF(cx - 72, cy - 12, 40, 14), 3f));
+                    g.FillPath(dbr, LTheme.RoundRect(new RectangleF(cx - 59, cy - 25, 14, 40), 3f));
+                }
+                // Start / Select pills
+                using (var pbr = new SolidBrush(Color.FromArgb(80, 96, 128)))
+                {
+                    g.FillPath(pbr, LTheme.Pill(new RectangleF(cx - 18, cy - 6, 14, 6)));
+                    g.FillPath(pbr, LTheme.Pill(new RectangleF(cx + 4, cy - 6, 14, 6)));
+                }
+                // Twin analog sticks
+                using (var sBg = new SolidBrush(Color.FromArgb(16, 20, 30)))
+                using (var sRing = new Pen(Color.FromArgb(90, 110, 146), 1.4f))
+                {
+                    g.FillEllipse(sBg, cx - 36, cy + 12, 26, 26); g.DrawEllipse(sRing, cx - 36, cy + 12, 26, 26);
+                    g.FillEllipse(sBg, cx + 10, cy + 12, 26, 26); g.DrawEllipse(sRing, cx + 10, cy + 12, 26, 26);
+                }
+                // PlayStation colored face buttons
+                DrawFaceBtn(g, cx + 52, cy - 22, "\u25B3", Color.FromArgb(52, 211, 153)); // Triangle green
+                DrawFaceBtn(g, cx + 70, cy - 5, "\u25CB", Color.FromArgb(248, 113, 113));  // Circle red
+                DrawFaceBtn(g, cx + 52, cy + 12, "\u00D7", Color.FromArgb(96, 165, 250));  // Cross blue
+                DrawFaceBtn(g, cx + 34, cy - 5, "\u25A1", Color.FromArgb(244, 114, 182));  // Square pink
+
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center })
+                using (var fCap = new Font("Segoe UI", 8.2f, FontStyle.Bold))
+                using (var bCap = new SolidBrush(LTheme.Muted))
+                    g.DrawString("DualShock  \u00B7  SDL3 / XInput", fCap, bCap, new RectangleF(padBox.X, padBox.Bottom - 28, padBox.Width, 20), sf);
+
+                // Right 2-column keycap binding rows
+                string[][] col1 = {
+                    new[] { "D-Pad / Arah", "Panah", "WASD" },
+                    new[] { "Cross (\u00D7)", "Z", "Enter" },
+                    new[] { "Circle (\u25CB)", "X", "Bksp" },
+                    new[] { "Square (\u25A1)", "A", "" }
+                };
+                string[][] col2 = {
+                    new[] { "Triangle (\u25B3)", "S", "" },
+                    new[] { "L1 / R1", "Q", "E" },
+                    new[] { "L2 / R2", "1", "3" },
+                    new[] { "Start / Select", "Enter", "Shift" }
+                };
+                DrawKeyRows(g, 304, 48, col1, Color.FromArgb(62, 224, 146));
+                DrawKeyRows(g, 558, 48, col2, _accentA);
+            };
+
+            // Bottom card: In-game hotkeys & gamepad status
+            var c2 = MakeCard(_pageCtrl, "Tombol Cepat Dalam Game & Status Kontroler", 322, 126);
+            c2.Paint += (s, e) =>
+            {
+                var g = e.Graphics;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+                string[][] hotkeys = {
+                    new[] { "F1", "Menu Cepat" },
+                    new[] { "F5", "Simpan Cepat" },
+                    new[] { "F8", "Muat Cepat" },
+                    new[] { "F11", "Layar Penuh" }
+                };
+                float hx = 18;
+                foreach (var hk in hotkeys)
+                {
+                    var chip = new RectangleF(hx, 44, 186, 36);
+                    using (var cp = LTheme.RoundRect(chip, 8f))
+                    using (var cbg = new SolidBrush(LTheme.Input))
+                    using (var cpen = new Pen(LTheme.Border, 1f))
+                    {
+                        g.FillPath(cbg, cp);
+                        g.DrawPath(cpen, cp);
+                    }
+                    DrawKeycap(g, hk[0], hx + 8, 50, 44, _accentA);
+                    using (var fl = new Font("Segoe UI", 8.6f, FontStyle.Bold))
+                    using (var bl = new SolidBrush(LTheme.Text))
+                        g.DrawString(hk[1], fl, bl, hx + 60, 54);
+                    hx += 196;
+                }
+                using (var dot = new SolidBrush(LTheme.Ok))
+                    g.FillEllipse(dot, 20, 96, 8, 8);
+                using (var fn = new Font("Segoe UI", 8.6f))
+                using (var bn = new SolidBrush(LTheme.Muted))
+                    g.DrawString("Gamepad USB / Xbox / DualShock otomatis terdeteksi di dalam game — tidak perlu setting manual.", fn, bn, 34, 92);
+            };
+        }
+
+        private void DrawFaceBtn(Graphics g, float x, float y, string sym, Color col)
+        {
+            var r = new RectangleF(x - 9, y - 9, 18, 18);
+            using (var bg = new SolidBrush(Color.FromArgb(16, 20, 30)))
+            using (var pen = new Pen(col, 1.3f))
+            {
+                g.FillEllipse(bg, r);
+                g.DrawEllipse(pen, r);
             }
+            using (var f = new Font("Segoe UI", 7.8f, FontStyle.Bold))
+            using (var br = new SolidBrush(col))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                g.DrawString(sym, f, br, r, sf);
+        }
+
+        private void DrawKeyRows(Graphics g, float x, float y0, string[][] rows, Color accent)
+        {
+            float y = y0;
+            foreach (var row in rows)
+            {
+                var r = new RectangleF(x, y, 238, 48);
+                using (var rp = LTheme.RoundRect(r, 9f))
+                using (var rbg = new SolidBrush(Color.FromArgb(200, 14, 19, 32)))
+                using (var rpen = new Pen(LTheme.Border, 1f))
+                {
+                    g.FillPath(rbg, rp);
+                    g.DrawPath(rpen, rp);
+                }
+                using (var fl = new Font("Segoe UI", 8.8f, FontStyle.Bold))
+                using (var bl = new SolidBrush(LTheme.Text))
+                    g.DrawString(row[0], fl, bl, x + 12, y + 16);
+
+                if (!string.IsNullOrEmpty(row[2]))
+                {
+                    DrawKeycap(g, row[1], x + 126, y + 12, 50, accent);
+                    DrawKeycap(g, row[2], x + 181, y + 12, 48, accent);
+                }
+                else
+                {
+                    DrawKeycap(g, row[1], x + 164, y + 12, 62, accent);
+                }
+                y += 58;
+            }
+        }
+
+        private void DrawKeycap(Graphics g, string text, float x, float y, float w, Color accent)
+        {
+            var r = new RectangleF(x, y, w, 24);
+            var shadow = new RectangleF(x, y + 2, w, 24);
+            using (var sp = LTheme.RoundRect(shadow, 5f))
+            using (var sb = new SolidBrush(Color.FromArgb(8, 11, 18)))
+                g.FillPath(sb, sp);
+            using (var kp = LTheme.RoundRect(r, 5f))
+            using (var kb = new SolidBrush(Color.FromArgb(30, 39, 62)))
+            using (var kpen = new Pen(Color.FromArgb(140, accent), 1f))
+            {
+                g.FillPath(kb, kp);
+                g.DrawPath(kpen, kp);
+            }
+            using (var f = new Font("Segoe UI", 7.8f, FontStyle.Bold))
+            using (var br = new SolidBrush(Color.White))
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                g.DrawString(text, f, br, r, sf);
         }
 
         private void BuildCheatPage()
