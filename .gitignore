@@ -1,5 +1,7 @@
-# External engine clone (clone via git clone --recursive https://github.com/RetroPortingToolKit/psxrecomp.git engine/psxrecomp)
+# External engine clone & generated game port build trees
 engine/
+ports/
+*_log.txt
 
 # Build outputs & binaries
 *.exe

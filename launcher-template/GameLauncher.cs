@@ -45,23 +45,25 @@ namespace Ps1NativeLauncher
         public string backend { get; set; }
         public string controller { get; set; }
         public string biosMode { get; set; }
+        public string fpsMode { get; set; }
         public string language { get; set; }
     }
 
-    internal static class Ui
+    internal static class LTheme
     {
-        public static readonly Color Bg = Color.FromArgb(11, 14, 20);
-        public static readonly Color Surface = Color.FromArgb(20, 25, 36);
-        public static readonly Color SurfaceHover = Color.FromArgb(27, 34, 48);
-        public static readonly Color SurfaceSubtle = Color.FromArgb(15, 19, 28);
-        public static readonly Color Border = Color.FromArgb(38, 47, 64);
-        public static readonly Color BorderLight = Color.FromArgb(56, 70, 94);
-        public static readonly Color Text = Color.FromArgb(236, 241, 248);
-        public static readonly Color TextSecondary = Color.FromArgb(164, 176, 196);
-        public static readonly Color TextMuted = Color.FromArgb(118, 132, 154);
-        public static readonly Color StatusOk = Color.FromArgb(52, 211, 153);
-        public static readonly Color StatusWarn = Color.FromArgb(251, 191, 36);
+        public static readonly Color Bg = Color.FromArgb(11, 15, 26);
+        public static readonly Color Card = Color.FromArgb(18, 24, 40);
+        public static readonly Color Input = Color.FromArgb(24, 31, 50);
+        public static readonly Color InputHover = Color.FromArgb(32, 41, 66);
+        public static readonly Color Border = Color.FromArgb(39, 50, 76);
+        public static readonly Color BorderLight = Color.FromArgb(74, 96, 140);
+        public static readonly Color Text = Color.FromArgb(240, 244, 250);
+        public static readonly Color Muted = Color.FromArgb(152, 164, 188);
+        public static readonly Color Gold = Color.FromArgb(245, 196, 81);
+        public static readonly Color Ok = Color.FromArgb(62, 224, 146);
+        public static readonly Color Warn = Color.FromArgb(251, 191, 36);
 
+        public static GraphicsPath Pill(RectangleF r) { return RoundRect(r, Math.Min(r.Width, r.Height) / 2f); }
         public static GraphicsPath RoundRect(RectangleF r, float radius)
         {
             var p = new GraphicsPath();
@@ -75,24 +77,56 @@ namespace Ps1NativeLauncher
             p.CloseFigure();
             return p;
         }
+
+        public static void LookupColors(string title, string serial, out Color a, out Color b, out string initials)
+        {
+            string t = (title ?? "").ToLowerInvariant();
+            string s = (serial ?? "").ToUpperInvariant();
+            if (t.Contains("bakusou") || s.Contains("01489")) { a = Color.FromArgb(30, 144, 255); b = Color.FromArgb(255, 82, 82); initials = "BK"; return; }
+            if (t.Contains("lost in time") || s.Contains("00838")) { a = Color.FromArgb(255, 138, 0); b = Color.FromArgb(90, 168, 255); initials = "BB"; return; }
+            if (t.Contains("time busters") || s.Contains("01144")) { a = Color.FromArgb(255, 108, 40); b = Color.FromArgb(148, 86, 255); initials = "BT"; return; }
+            if (t.Contains("chicken run") || s.Contains("01304")) { a = Color.FromArgb(238, 174, 38); b = Color.FromArgb(228, 92, 48); initials = "CR"; return; }
+            if (t.Contains("crash bandicoot 2") || s.Contains("94154")) { a = Color.FromArgb(255, 118, 24); b = Color.FromArgb(62, 168, 245); initials = "C2"; return; }
+            if (t.Contains("warped") || s.Contains("94244")) { a = Color.FromArgb(245, 92, 34); b = Color.FromArgb(252, 198, 48); initials = "C3"; return; }
+            if (t.Contains("crash bash") || s.Contains("94570")) { a = Color.FromArgb(250, 148, 22); b = Color.FromArgb(196, 62, 232); initials = "CB"; return; }
+            if (t.Contains("crash bandicoot") || s.Contains("94900")) { a = Color.FromArgb(255, 106, 24); b = Color.FromArgb(72, 214, 118); initials = "C1"; return; }
+            if (t.Contains("digimon") || s.Contains("01404")) { a = Color.FromArgb(255, 128, 0); b = Color.FromArgb(46, 178, 255); initials = "DG"; return; }
+            if (t.Contains("bug's life") || s.Contains("94288")) { a = Color.FromArgb(52, 206, 98); b = Color.FromArgb(164, 218, 56); initials = "BL"; return; }
+            if (t.Contains("toy story") || s.Contains("00893")) { a = Color.FromArgb(46, 162, 255); b = Color.FromArgb(250, 204, 48); initials = "TS"; return; }
+            if (t.Contains("102 dalmatians") || s.Contains("01152")) { a = Color.FromArgb(236, 72, 92); b = Color.FromArgb(164, 178, 204); initials = "102"; return; }
+            if (t.Contains("donald duck") || s.Contains("01242")) { a = Color.FromArgb(36, 144, 255); b = Color.FromArgb(255, 196, 48); initials = "DD"; return; }
+            if (t.Contains("lilo") || s.Contains("94646")) { a = Color.FromArgb(0, 184, 244); b = Color.FromArgb(255, 96, 128); initials = "LS"; return; }
+            if (t.Contains("harvest moon") || s.Contains("01115")) { a = Color.FromArgb(66, 204, 118); b = Color.FromArgb(245, 192, 66); initials = "HM"; return; }
+            if (t.Contains("hugo") || s.Contains("01805")) { a = Color.FromArgb(56, 194, 128); b = Color.FromArgb(118, 134, 255); initials = "H2"; return; }
+            if (t.Contains("sheep raider") || s.Contains("01369")) { a = Color.FromArgb(232, 164, 46); b = Color.FromArgb(98, 188, 92); initials = "SR"; return; }
+            if (t.Contains("mickey") || s.Contains("00163")) { a = Color.FromArgb(238, 68, 68); b = Color.FromArgb(252, 196, 56); initials = "MK"; return; }
+            if (t.Contains("pac-man") || s.Contains("00439")) { a = Color.FromArgb(255, 204, 24); b = Color.FromArgb(255, 112, 32); initials = "PM"; return; }
+            if (t.Contains("pepsiman") || s.Contains("01762")) { a = Color.FromArgb(24, 124, 255); b = Color.FromArgb(240, 62, 74); initials = "PS"; return; }
+            if (t.Contains("scooby") || s.Contains("01396")) { a = Color.FromArgb(46, 212, 152); b = Color.FromArgb(132, 108, 255); initials = "SD"; return; }
+            if (t.Contains("tomba! 2") || s.Contains("94454")) { a = Color.FromArgb(255, 82, 148); b = Color.FromArgb(52, 192, 248); initials = "T2"; return; }
+            if (t.Contains("tomba") || s.Contains("94236")) { a = Color.FromArgb(255, 68, 142); b = Color.FromArgb(255, 174, 48); initials = "T1"; return; }
+            a = Color.FromArgb(68, 148, 255); b = Color.FromArgb(245, 196, 81);
+            initials = title.Length >= 2 ? title.Substring(0, 2).ToUpperInvariant() : "PS";
+        }
     }
 
-    internal sealed class RoundButton : Control
+    internal sealed class LPillBtn : Control
     {
-        public Color FillColor = Ui.Surface;
-        public Color HoverFillColor = Ui.SurfaceHover;
-        public Color BorderColor = Ui.Border;
-        public float Radius = 8f;
+        public Color FillA = LTheme.Input;
+        public Color FillB = LTheme.Input;
+        public Color BorderColor = LTheme.Border;
         public bool ShowBorder = true;
+        public bool IsPill = true;
+        public float Radius = 10f;
         private bool _hover, _down;
 
-        public RoundButton()
+        public LPillBtn()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            ForeColor = Ui.Text;
-            Font = new Font("Segoe UI", 9f, FontStyle.Bold);
+            ForeColor = LTheme.Text;
+            Font = new Font("Segoe UI", 8.8f, FontStyle.Bold);
             Cursor = Cursors.Hand;
         }
 
@@ -107,13 +141,14 @@ namespace Ps1NativeLauncher
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             var r = new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f);
-            Color fill = _down ? ControlPaint.Dark(HoverFillColor, 0.08f) : (_hover ? HoverFillColor : FillColor);
-            using (var path = Ui.RoundRect(r, Radius))
-            using (var br = new SolidBrush(fill))
+            Color cA = _down ? ControlPaint.Dark(FillA, 0.1f) : (_hover ? ControlPaint.Light(FillA, 0.13f) : FillA);
+            Color cB = _down ? ControlPaint.Dark(FillB, 0.1f) : (_hover ? ControlPaint.Light(FillB, 0.13f) : FillB);
+            using (var path = IsPill ? LTheme.Pill(r) : LTheme.RoundRect(r, Radius))
+            using (var lg = new LinearGradientBrush(r, cA, cB, 0f))
             {
-                g.FillPath(br, path);
+                g.FillPath(lg, path);
                 if (ShowBorder)
-                    using (var pen = new Pen(_hover ? Ui.BorderLight : BorderColor, 1f))
+                    using (var pen = new Pen(_hover ? LTheme.BorderLight : BorderColor, 1f))
                         g.DrawPath(pen, path);
             }
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
@@ -122,10 +157,10 @@ namespace Ps1NativeLauncher
         }
     }
 
-    internal sealed class DarkDropdown : Control
+    internal sealed class LDropdown : Control
     {
         public readonly List<string> Items = new List<string>();
-        public Color AccentColor = Color.FromArgb(0, 178, 240);
+        public Color AccentColor = Color.FromArgb(68, 148, 255);
         private int _selectedIndex;
         private bool _hover;
         public event EventHandler SelectedIndexChanged;
@@ -133,36 +168,24 @@ namespace Ps1NativeLauncher
         public int SelectedIndex
         {
             get { return _selectedIndex; }
-            set
-            {
-                if (value >= 0 && value < Items.Count)
-                {
-                    _selectedIndex = value;
-                    Invalidate();
-                    if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty);
-                }
-            }
+            set { if (value >= 0 && value < Items.Count) { _selectedIndex = value; Invalidate(); if (SelectedIndexChanged != null) SelectedIndexChanged(this, EventArgs.Empty); } }
         }
+        public string SelectedText { get { return (_selectedIndex >= 0 && _selectedIndex < Items.Count) ? Items[_selectedIndex] : ""; } }
 
-        public string SelectedText
-        {
-            get { return (_selectedIndex >= 0 && _selectedIndex < Items.Count) ? Items[_selectedIndex] : ""; }
-        }
-
-        public DarkDropdown()
+        public LDropdown()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
-            Font = new Font("Segoe UI", 9.1f);
-            Size = new Size(220, 34);
+            Font = new Font("Segoe UI", 9.0f);
+            Size = new Size(216, 30);
             Cursor = Cursors.Hand;
         }
 
-        public void SelectByValue(string val)
+        public void SelectByContains(string needle)
         {
             for (int i = 0; i < Items.Count; i++)
-                if (Items[i].Equals(val, StringComparison.OrdinalIgnoreCase)) { _selectedIndex = i; Invalidate(); return; }
+                if (Items[i].IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0) { _selectedIndex = i; Invalidate(); return; }
             _selectedIndex = 0;
         }
 
@@ -170,14 +193,14 @@ namespace Ps1NativeLauncher
         protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
         protected override void OnClick(EventArgs e)
         {
-            var menu = new ContextMenuStrip { BackColor = Ui.Surface, ForeColor = Ui.Text, ShowImageMargin = false, Font = Font };
+            var menu = new ContextMenuStrip { BackColor = LTheme.Card, ForeColor = LTheme.Text, ShowImageMargin = false, Font = Font };
             for (int i = 0; i < Items.Count; i++)
             {
                 int idx = i;
                 var mi = new ToolStripMenuItem(Items[i])
                 {
-                    BackColor = idx == _selectedIndex ? Ui.SurfaceHover : Ui.Surface,
-                    ForeColor = idx == _selectedIndex ? AccentColor : Ui.Text
+                    BackColor = idx == _selectedIndex ? LTheme.InputHover : LTheme.Card,
+                    ForeColor = idx == _selectedIndex ? AccentColor : LTheme.Text
                 };
                 mi.Click += (s, ev) => { SelectedIndex = idx; };
                 menu.Items.Add(mi);
@@ -192,52 +215,43 @@ namespace Ps1NativeLauncher
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
             var r = new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f);
-            using (var path = Ui.RoundRect(r, 7f))
-            using (var br = new SolidBrush(_hover ? Ui.SurfaceHover : Ui.SurfaceSubtle))
-            using (var pen = new Pen(_hover ? AccentColor : Ui.Border, 1f))
+            using (var path = LTheme.RoundRect(r, 6f))
+            using (var br = new SolidBrush(_hover ? LTheme.InputHover : LTheme.Input))
+            using (var pen = new Pen(_hover ? AccentColor : LTheme.Border, 1f))
             {
                 g.FillPath(br, path);
                 g.DrawPath(pen, path);
             }
-            using (var br = new SolidBrush(Ui.Text))
+            using (var br = new SolidBrush(LTheme.Text))
             using (var sf = new StringFormat { LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(SelectedText, Font, br, new RectangleF(12, 0, Width - 34, Height), sf);
-            using (var pen = new Pen(Ui.TextSecondary, 1.6f))
+                g.DrawString(SelectedText, Font, br, new RectangleF(10, 0, Width - 30, Height), sf);
+            using (var pen = new Pen(LTheme.Muted, 1.5f))
             {
-                int cx = Width - 18, cy = Height / 2;
+                int cx = Width - 16, cy = Height / 2;
                 g.DrawLines(pen, new Point[] { new Point(cx - 4, cy - 2), new Point(cx, cy + 2), new Point(cx + 4, cy - 2) });
             }
         }
     }
 
-    internal sealed class ToggleSwitch : Control
+    internal sealed class LCheck : Control
     {
-        public Color AccentColor = Color.FromArgb(0, 178, 240);
+        public Color AccentColor = Color.FromArgb(68, 148, 255);
         private bool _checked;
         public event EventHandler CheckedChanged;
-
         public bool Checked
         {
             get { return _checked; }
-            set
-            {
-                if (_checked != value)
-                {
-                    _checked = value;
-                    Invalidate();
-                    if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty);
-                }
-            }
+            set { if (_checked != value) { _checked = value; Invalidate(); if (CheckedChanged != null) CheckedChanged(this, EventArgs.Empty); } }
         }
 
-        public ToggleSwitch()
+        public LCheck()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
                      ControlStyles.ResizeRedraw | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
             Font = new Font("Segoe UI", 8.8f);
-            ForeColor = Ui.Text;
-            Size = new Size(160, 26);
+            ForeColor = LTheme.Text;
+            Size = new Size(165, 24);
             Cursor = Cursors.Hand;
         }
 
@@ -248,19 +262,79 @@ namespace Ps1NativeLauncher
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-
-            var tr = new RectangleF(1f, 3f, 36f, 20f);
-            using (var tp = Ui.RoundRect(tr, 10f))
-            using (var tbr = new SolidBrush(_checked ? AccentColor : Color.FromArgb(46, 56, 74)))
-                g.FillPath(tbr, tp);
-
-            float kx = _checked ? 19f : 3f;
-            using (var kbr = new SolidBrush(Color.White))
-                g.FillEllipse(kbr, kx, 5f, 16f, 16f);
-
-            using (var br = new SolidBrush(_checked ? Ui.Text : Ui.TextSecondary))
+            var box = new RectangleF(1f, 4f, 16f, 16f);
+            using (var path = LTheme.RoundRect(box, 4f))
+            using (var br = new SolidBrush(_checked ? AccentColor : LTheme.Input))
+            using (var pen = new Pen(_checked ? AccentColor : LTheme.BorderLight, 1.2f))
+            {
+                g.FillPath(br, path);
+                g.DrawPath(pen, path);
+            }
+            if (_checked)
+            {
+                using (var pen = new Pen(Color.White, 2f))
+                    g.DrawLines(pen, new PointF[] { new PointF(4.5f, 12f), new PointF(7.5f, 15.2f), new PointF(13.2f, 8.8f) });
+            }
+            using (var br = new SolidBrush(ForeColor))
             using (var sf = new StringFormat { LineAlignment = StringAlignment.Center })
-                g.DrawString(Text, Font, br, new RectangleF(46, 0, Width - 48, Height), sf);
+                g.DrawString(Text, Font, br, new RectangleF(24, 0, Width - 26, Height), sf);
+        }
+    }
+
+    internal sealed class DeviceCard : Panel
+    {
+        private readonly string _kind, _title, _sub;
+        private readonly bool _ready;
+        public DeviceCard(string kind, string title, string sub, bool ready)
+        {
+            _kind = kind; _title = title; _sub = sub; _ready = ready;
+            Size = new Size(134, 48);
+            BackColor = Color.Transparent;
+            DoubleBuffered = true;
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            Color accent = _ready ? LTheme.Ok : Color.FromArgb(90, 106, 134);
+            using (var path = LTheme.RoundRect(new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f), 10f))
+            using (var bg = new SolidBrush(_ready ? Color.FromArgb(190, 14, 44, 38) : Color.FromArgb(180, 18, 24, 38)))
+            using (var pen = new Pen(_ready ? LTheme.Ok : LTheme.Border, 1.3f))
+            {
+                g.FillPath(bg, path);
+                g.DrawPath(pen, path);
+            }
+            // Minimal crisp vector icon
+            using (var pen = new Pen(_ready ? LTheme.Ok : LTheme.Muted, 1.5f))
+            {
+                if (_kind == "kbd")
+                {
+                    g.DrawRectangle(pen, 12, 16, 26, 16);
+                    g.DrawLine(pen, 16, 21, 34, 21);
+                    g.DrawLine(pen, 16, 27, 34, 27);
+                }
+                else if (_kind == "mouse")
+                {
+                    g.DrawArc(pen, 15, 11, 20, 26, 0, 360);
+                    g.DrawLine(pen, 25, 11, 25, 22);
+                }
+                else
+                {
+                    g.DrawArc(pen, 12, 16, 28, 16, 0, 360);
+                    g.DrawLine(pen, 18, 24, 24, 24);
+                    g.DrawLine(pen, 21, 21, 21, 27);
+                    g.FillEllipse(_ready ? Brushes.LightGreen : Brushes.Gray, 30, 22, 4, 4);
+                }
+            }
+            using (var fT = new Font("Segoe UI", 8.4f, FontStyle.Bold))
+            using (var bT = new SolidBrush(Color.White))
+                g.DrawString(_title, fT, bT, 46, 10);
+            using (var fS = new Font("Segoe UI", 7.6f))
+            using (var bS = new SolidBrush(_ready ? LTheme.Ok : LTheme.Muted))
+                g.DrawString(_sub, fS, bS, 46, 27);
+            using (var dot = new SolidBrush(accent))
+                g.FillEllipse(dot, Width - 16, 9, 8, 8);
         }
     }
 
@@ -270,11 +344,9 @@ namespace Ps1NativeLauncher
         {
             if (string.IsNullOrEmpty(s)) return "";
             var sb = new StringBuilder();
-            foreach (char ch in s.ToUpperInvariant())
-                if (char.IsLetterOrDigit(ch)) sb.Append(ch);
+            foreach (char ch in s.ToUpperInvariant()) if (char.IsLetterOrDigit(ch)) sb.Append(ch);
             return sb.ToString();
         }
-
         private static string ResolveCueBin(string cuePath)
         {
             try
@@ -283,11 +355,7 @@ namespace Ps1NativeLauncher
                 foreach (string line in File.ReadAllLines(cuePath))
                 {
                     var m = Regex.Match(line, "FILE\\s+\"([^\"]+)\"", RegexOptions.IgnoreCase);
-                    if (m.Success)
-                    {
-                        string p = Path.Combine(dir, m.Groups[1].Value);
-                        if (File.Exists(p)) return p;
-                    }
+                    if (m.Success) { string p = Path.Combine(dir, m.Groups[1].Value); if (File.Exists(p)) return p; }
                 }
                 string sib = Path.ChangeExtension(cuePath, ".bin");
                 if (File.Exists(sib)) return sib;
@@ -295,25 +363,16 @@ namespace Ps1NativeLauncher
             catch { }
             return cuePath;
         }
-
         public static string TryReadSerial(string discPath)
         {
             if (string.IsNullOrEmpty(discPath) || !File.Exists(discPath)) return null;
-            string dataPath = discPath.EndsWith(".cue", StringComparison.OrdinalIgnoreCase)
-                ? ResolveCueBin(discPath)
-                : discPath;
+            string dataPath = discPath.EndsWith(".cue", StringComparison.OrdinalIgnoreCase) ? ResolveCueBin(discPath) : discPath;
             if (!File.Exists(dataPath)) return null;
-
             try
             {
                 using (var fs = new FileStream(dataPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
                 {
-                    int[][] layouts = new int[][]
-                    {
-                        new int[] { 2352, 24 },
-                        new int[] { 2048, 0 },
-                        new int[] { 2352, 16 }
-                    };
+                    int[][] layouts = { new[] { 2352, 24 }, new[] { 2048, 0 }, new[] { 2352, 16 } };
                     foreach (var lay in layouts)
                     {
                         int secSize = lay[0], dataOff = lay[1];
@@ -323,32 +382,23 @@ namespace Ps1NativeLauncher
                         byte[] pvd = new byte[2048];
                         if (fs.Read(pvd, 0, 2048) < 2048) continue;
                         if (Encoding.ASCII.GetString(pvd, 1, 5) != "CD001") continue;
-
                         int rootLba = BitConverter.ToInt32(pvd, 156 + 2);
                         int rootLen = BitConverter.ToInt32(pvd, 156 + 10);
-                        byte[] rootData = ReadLogicalBytes(fs, secSize, dataOff, rootLba, Math.Min(rootLen, 16384));
+                        byte[] root = ReadBytes(fs, secSize, dataOff, rootLba, Math.Min(rootLen, 16384));
                         int off = 0;
-                        while (off < rootData.Length)
+                        while (off < root.Length)
                         {
-                            int recLen = rootData[off];
-                            if (recLen == 0) { off = ((off / 2048) + 1) * 2048; continue; }
-                            if (off + recLen > rootData.Length) break;
-                            int nameLen = rootData[off + 32];
-                            if (nameLen > 0 && off + 33 + nameLen <= rootData.Length)
+                            int len = root[off];
+                            if (len == 0) { off = ((off / 2048) + 1) * 2048; continue; }
+                            if (off + len > root.Length) break;
+                            int nl = root[off + 32];
+                            if (nl > 0 && off + 33 + nl <= root.Length && Encoding.ASCII.GetString(root, off + 33, nl).StartsWith("SYSTEM.CNF", StringComparison.OrdinalIgnoreCase))
                             {
-                                string name = Encoding.ASCII.GetString(rootData, off + 33, nameLen);
-                                if (name.StartsWith("SYSTEM.CNF", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    int cnfLba = BitConverter.ToInt32(rootData, off + 2);
-                                    int cnfLen = BitConverter.ToInt32(rootData, off + 10);
-                                    byte[] cnf = ReadLogicalBytes(fs, secSize, dataOff, cnfLba, Math.Min(cnfLen, 4096));
-                                    string text = Encoding.ASCII.GetString(cnf);
-                                    var m = Regex.Match(text, @"(SLUS|SLES|SLPS|SCUS|SCES|SCPS|SLPM|SIPS)[_\-\.]?(\d{3})[\.]?(\d{2})", RegexOptions.IgnoreCase);
-                                    if (m.Success)
-                                        return m.Groups[1].Value.ToUpperInvariant() + "-" + m.Groups[2].Value + m.Groups[3].Value;
-                                }
+                                byte[] cnf = ReadBytes(fs, secSize, dataOff, BitConverter.ToInt32(root, off + 2), Math.Min(BitConverter.ToInt32(root, off + 10), 4096));
+                                var m = Regex.Match(Encoding.ASCII.GetString(cnf), @"(SLUS|SLES|SLPS|SCUS|SCES|SCPS|SLPM|SIPS)[_\-\.]?(\d{3})[\.]?(\d{2})", RegexOptions.IgnoreCase);
+                                if (m.Success) return m.Groups[1].Value.ToUpperInvariant() + "-" + m.Groups[2].Value + m.Groups[3].Value;
                             }
-                            off += recLen;
+                            off += len;
                         }
                     }
                 }
@@ -356,23 +406,20 @@ namespace Ps1NativeLauncher
             catch { }
             return null;
         }
-
-        private static byte[] ReadLogicalBytes(FileStream fs, int sectorSize, int dataOffset, int startLba, int byteCount)
+        private static byte[] ReadBytes(FileStream fs, int ss, int doff, int lba, int n)
         {
-            byte[] res = new byte[Math.Max(0, byteCount)];
-            int written = 0, lba = startLba;
-            byte[] buf = new byte[2048];
-            while (written < res.Length)
+            byte[] res = new byte[Math.Max(0, n)];
+            int w = 0; byte[] buf = new byte[2048];
+            while (w < res.Length)
             {
-                long pos = (long)lba * sectorSize + dataOffset;
+                long pos = (long)lba * ss + doff;
                 if (pos + 2048 > fs.Length) break;
                 fs.Position = pos;
                 int got = fs.Read(buf, 0, 2048);
                 if (got <= 0) break;
-                int copy = Math.Min(got, res.Length - written);
-                Buffer.BlockCopy(buf, 0, res, written, copy);
-                written += copy;
-                lba++;
+                int cp = Math.Min(got, res.Length - w);
+                Buffer.BlockCopy(buf, 0, res, w, cp);
+                w += cp; lba++;
             }
             return res;
         }
@@ -380,27 +427,22 @@ namespace Ps1NativeLauncher
 
     internal sealed class LauncherForm : Form
     {
-        private const string AppVersion = "v1.0.0";
-        private readonly string _rootDir;
-        private readonly string _gameDir;
-        private readonly string _settingsPath;
+        private const string AppVersion = "v1.3.1";
+        private readonly string _rootDir, _gameDir, _settingsPath;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private GameManifest _manifest;
         private UserSettings _settings;
+        private Color _accentA, _accentB;
+        private string _initials = "PS";
+        private Image _banner, _iconImg, _logo;
 
-        private Color _accentA = Color.FromArgb(0, 178, 240);
-        private Color _accentB = Color.FromArgb(90, 101, 119);
-
-        private Image _banner;
-        private Image _creatorLogo;
+        private Panel _pageMain, _pageCtrl, _pageCheat;
+        private LPillBtn _tabMain, _tabCtrl, _tabCheat;
         private TextBox _discBox;
-        private Panel _discPill;
-        private string _discStatusText = "";
-        private Color _discStatusColor = Ui.StatusWarn;
-        private DarkDropdown _scaleBox, _filterBox, _backendBox, _ctrlBox, _biosBox;
-        private ToggleSwitch _chkWide, _chkFull, _chkPgxp, _chkFastCd, _chkAudio;
+        private Label _discStatusLbl;
+        private LDropdown _gpuBox, _scaleBox, _sharpBox, _biosBox, _ctrlBox, _fpsBox;
+        private LCheck _chkWide, _chkFull, _chkPgxp, _chkFastCd, _chkAudio;
         private CheckedListBox _cheatList;
-        private Label _cheatLbl;
         private readonly List<string> _cheatSections = new List<string>();
         private string _cheatFile;
 
@@ -408,65 +450,28 @@ namespace Ps1NativeLauncher
         {
             _rootDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\', '/');
             _settingsPath = Path.Combine(_rootDir, "launcher_settings.json");
-
             LoadManifest();
             _gameDir = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.gameDir) ? "game" : _manifest.gameDir);
-            ApplyTheme(_manifest.serial ?? "", _manifest.title ?? "");
+            LTheme.LookupColors(_manifest.title, _manifest.serial, out _accentA, out _accentB, out _initials);
             LoadSettings();
             LoadAssets();
             LoadCheats();
             BuildUi();
+            SwitchTab("main");
             RefreshDiscStatus();
-        }
-
-        private string Lang { get { return string.IsNullOrEmpty(_settings.language) ? "id" : _settings.language; } }
-        private string T(string id, string en) { return Lang == "en" ? en : id; }
-
-        private void ApplyTheme(string serial, string title)
-        {
-            string s = serial.ToUpperInvariant();
-            string t = title.ToLowerInvariant();
-            if (s.Contains("SCUS-94236") || t.Contains("tomba"))
-            {
-                _accentA = Color.FromArgb(255, 92, 146);
-                _accentB = Color.FromArgb(0, 178, 240);
-            }
-            else
-            {
-                _accentA = Color.FromArgb(0, 178, 240);
-                _accentB = Color.FromArgb(90, 101, 119);
-            }
         }
 
         private void LoadManifest()
         {
             string mp = Path.Combine(_rootDir, "game.json");
-            if (File.Exists(mp))
-            {
-                try { _manifest = _json.Deserialize<GameManifest>(File.ReadAllText(mp, Encoding.UTF8)); } catch { }
-            }
+            if (File.Exists(mp)) { try { _manifest = _json.Deserialize<GameManifest>(File.ReadAllText(mp, Encoding.UTF8)); } catch { } }
             if (_manifest == null)
-                _manifest = new GameManifest
-                {
-                    title = "PS1 Native Game",
-                    serial = "SLUS-00000",
-                    runner = @"bin\ps1run.exe",
-                    gameDir = "game",
-                    memcardDir = "saves",
-                    defaultScale = 2,
-                    defaultFilter = "Sharp",
-                    defaultBackend = "Auto",
-                    defaultController = "DualShock",
-                    biosMode = "OpenBIOS"
-                };
+                _manifest = new GameManifest { title = "PS1 Native Game", serial = "SLUS-00000", runner = @"bin\ps1run.exe", gameDir = "game", memcardDir = "saves", defaultScale = 2, defaultFilter = "Sharp", defaultBackend = "Auto", defaultController = "DualShock", biosMode = "OpenBIOS" };
         }
 
         private void LoadSettings()
         {
-            if (File.Exists(_settingsPath))
-            {
-                try { _settings = _json.Deserialize<UserSettings>(File.ReadAllText(_settingsPath, Encoding.UTF8)); } catch { }
-            }
+            if (File.Exists(_settingsPath)) { try { _settings = _json.Deserialize<UserSettings>(File.ReadAllText(_settingsPath, Encoding.UTF8)); } catch { } }
             if (_settings == null)
                 _settings = new UserSettings
                 {
@@ -481,6 +486,7 @@ namespace Ps1NativeLauncher
                     backend = string.IsNullOrEmpty(_manifest.defaultBackend) ? "Auto" : _manifest.defaultBackend,
                     controller = string.IsNullOrEmpty(_manifest.defaultController) ? "DualShock" : _manifest.defaultController,
                     biosMode = string.IsNullOrEmpty(_manifest.biosMode) ? "OpenBIOS" : _manifest.biosMode,
+                    fpsMode = "Default (60 Hz Synced)",
                     language = "id"
                 };
         }
@@ -491,10 +497,11 @@ namespace Ps1NativeLauncher
             {
                 _settings.discPath = _discBox.Text.Trim();
                 _settings.scale = _scaleBox.SelectedIndex + 1;
-                _settings.filter = _filterBox.SelectedText;
-                _settings.backend = _backendBox.SelectedText;
-                _settings.controller = _ctrlBox.SelectedText;
+                _settings.backend = _gpuBox.SelectedText;
+                _settings.filter = _sharpBox.SelectedText;
                 _settings.biosMode = _biosBox.SelectedText;
+                _settings.controller = _ctrlBox.SelectedText;
+                _settings.fpsMode = _fpsBox.SelectedText;
                 _settings.widescreen = _chkWide.Checked;
                 _settings.fullscreen = _chkFull.Checked;
                 _settings.pgxp = _chkPgxp.Checked;
@@ -509,26 +516,19 @@ namespace Ps1NativeLauncher
         {
             string bp = Path.Combine(_gameDir, "banner.jpg");
             if (!File.Exists(bp)) bp = Path.Combine(_gameDir, "banner.png");
-            if (File.Exists(bp))
-            {
-                try { using (var fs = new FileStream(bp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) _banner = new Bitmap(t); } catch { }
-            }
+            if (File.Exists(bp)) { try { using (var fs = new FileStream(bp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) _banner = new Bitmap(t); } catch { } }
             string lp = Path.Combine(_gameDir, "creator_logo.png");
             if (!File.Exists(lp)) lp = Path.Combine(_rootDir, "creator_logo.png");
-            if (File.Exists(lp))
-            {
-                try { using (var fs = new FileStream(lp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) _creatorLogo = new Bitmap(t); } catch { }
-            }
+            if (File.Exists(lp)) { try { using (var fs = new FileStream(lp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) using (var t = Image.FromStream(fs)) _logo = new Bitmap(t); } catch { } }
             string ip = Path.Combine(_gameDir, "icon.ico");
-            if (File.Exists(ip)) { try { Icon = new Icon(ip); } catch { } }
+            if (File.Exists(ip)) { try { Icon = new Icon(ip); _iconImg = Icon.ToBitmap(); } catch { } }
         }
 
         private void LoadCheats()
         {
             _cheatSections.Clear();
-            string p1 = Path.Combine(_gameDir, "cheats.cht");
-            string p2 = Path.Combine(_gameDir, "cheats.pnach");
-            _cheatFile = File.Exists(p1) ? p1 : (File.Exists(p2) ? p2 : p1);
+            _cheatFile = Path.Combine(_gameDir, "cheats.cht");
+            if (!File.Exists(_cheatFile)) _cheatFile = Path.Combine(_gameDir, "cheats.pnach");
             if (!File.Exists(_cheatFile)) return;
             foreach (var raw in File.ReadAllLines(_cheatFile, Encoding.UTF8))
             {
@@ -538,350 +538,381 @@ namespace Ps1NativeLauncher
             }
         }
 
-        private void SaveCheatDisabledList()
-        {
-            try
-            {
-                var disabled = new List<string>();
-                for (int i = 0; i < _cheatList.Items.Count; i++)
-                    if (!_cheatList.GetItemChecked(i)) disabled.Add(_cheatList.Items[i].ToString());
-                File.WriteAllLines(Path.Combine(_gameDir, "cheats_disabled.txt"), disabled.ToArray(), new UTF8Encoding(false));
-                UpdateCheatCount();
-            }
-            catch { }
-        }
-
-        private void UpdateCheatCount()
-        {
-            if (_cheatLbl == null || _cheatList == null) return;
-            _cheatLbl.Text = string.Format("CHEATS  ({0}/{1})", _cheatList.CheckedItems.Count, _cheatList.Items.Count);
-        }
-
         private void BuildUi()
         {
-            Text = _manifest.title + " \u2014 PS1 Native Launcher " + AppVersion;
-            Size = new Size(960, 650);
+            Text = _manifest.title + " - Launcher " + AppVersion;
+            Size = new Size(866, 760);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Ui.Bg;
-            ForeColor = Ui.Text;
-            Font = new Font("Segoe UI", 9.1f);
+            BackColor = LTheme.Bg;
+            ForeColor = LTheme.Text;
+            Font = new Font("Segoe UI", 9.0f);
             DoubleBuffered = true;
 
-            // Hero banner
-            var hero = new Panel { Dock = DockStyle.Top, Height = 204 };
+            // Hero header matching PS2 Native Launcher
+            var hero = new Panel { Location = new Point(0, 0), Size = new Size(ClientSize.Width, 162) };
             hero.Paint += (s, e) =>
             {
                 var g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-
-                if (_banner != null)
-                {
-                    g.DrawImage(_banner, new Rectangle(0, 0, hero.Width, hero.Height));
-                }
+                if (_banner != null) g.DrawImage(_banner, hero.ClientRectangle);
                 else
                 {
                     using (var lg = new LinearGradientBrush(hero.ClientRectangle,
-                        Color.FromArgb(14, 48, 70), Ui.Bg, 28f))
+                        Color.FromArgb(255, _accentA.R / 2, _accentA.G / 2, _accentA.B / 2), LTheme.Bg, 25f))
                         g.FillRectangle(lg, hero.ClientRectangle);
-                    // Subtle PlayStation geometric symbols
-                    using (var pen = new Pen(Color.FromArgb(26, 200, 230, 255), 2f))
+                    using (var gp = new GraphicsPath())
                     {
-                        int rx = hero.Width - 270, ry = 54;
-                        PointF[] tri = { new PointF(rx + 26, ry), new PointF(rx + 50, ry + 42), new PointF(rx + 2, ry + 42) };
-                        g.DrawPolygon(pen, tri);
-                        g.DrawEllipse(pen, rx + 70, ry + 2, 38, 38);
-                        g.DrawLine(pen, rx + 132, ry + 4, rx + 168, ry + 40);
-                        g.DrawLine(pen, rx + 168, ry + 4, rx + 132, ry + 40);
-                        g.DrawRectangle(pen, rx + 190, ry + 2, 38, 38);
+                        gp.AddEllipse(hero.Width - 360, -80, 420, 300);
+                        using (var pgb = new PathGradientBrush(gp))
+                        {
+                            pgb.CenterColor = Color.FromArgb(90, _accentB);
+                            pgb.SurroundColors = new Color[] { Color.Transparent };
+                            g.FillPath(pgb, gp);
+                        }
                     }
                 }
-                using (var leftFade = new LinearGradientBrush(new Rectangle(0, 0, 620, hero.Height),
-                    Color.FromArgb(240, 11, 14, 20), Color.FromArgb(0, 11, 14, 20), 0f))
-                    g.FillRectangle(leftFade, 0, 0, 620, hero.Height);
-                using (var botFade = new LinearGradientBrush(new Rectangle(0, hero.Height - 64, hero.Width, 64),
-                    Color.FromArgb(0, 11, 14, 20), Ui.Bg, 90f))
-                    g.FillRectangle(botFade, 0, hero.Height - 64, hero.Width, 64);
-                using (var lgLine = new LinearGradientBrush(new Rectangle(0, hero.Height - 2, hero.Width, 2),
-                    _accentA, Color.FromArgb(30, _accentA.R, _accentA.G, _accentA.B), 0f))
-                    g.FillRectangle(lgLine, 0, hero.Height - 2, hero.Width, 2);
+                using (var fade = new LinearGradientBrush(new Rectangle(0, 0, hero.Width, hero.Height),
+                    Color.FromArgb(70, 11, 15, 26), Color.FromArgb(245, 11, 15, 26), 90f))
+                    g.FillRectangle(fade, hero.ClientRectangle);
 
-                // Eyebrow badge
-                using (var pill = Ui.RoundRect(new RectangleF(28, 36, 224, 24), 6f))
-                using (var pbr = new SolidBrush(Color.FromArgb(40, _accentA.R, _accentA.G, _accentA.B)))
-                    g.FillPath(pbr, pill);
-                using (var fTag = new Font("Segoe UI", 7.6f, FontStyle.Bold))
-                using (var bTag = new SolidBrush(_accentA))
-                    g.DrawString("PS1 NATIVE  \u00B7  " + (_manifest.serial ?? "PSX") + "  \u00B7  " + AppVersion, fTag, bTag, 40, 42);
+                // Game icon frame
+                var iRect = new RectangleF(24, 18, 68, 68);
+                using (var ip = LTheme.RoundRect(iRect, 14f))
+                using (var ibg = new LinearGradientBrush(iRect, _accentA, _accentB, 45f))
+                using (var ipen = new Pen(LTheme.Gold, 1.8f))
+                {
+                    if (_iconImg != null) { g.SetClip(ip); g.DrawImage(_iconImg, iRect); g.ResetClip(); }
+                    else
+                    {
+                        g.FillPath(ibg, ip);
+                        using (var fi = new Font("Segoe UI", _initials.Length > 2 ? 15f : 19f, FontStyle.Bold))
+                        using (var bi = new SolidBrush(Color.White))
+                        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                            g.DrawString(_initials, fi, bi, iRect, sf);
+                    }
+                    g.DrawPath(ipen, ip);
+                }
 
-                using (var fTitle = new Font("Segoe UI", 26f, FontStyle.Bold))
-                using (var bTitle = new SolidBrush(Ui.Text))
-                    g.DrawString(_manifest.title, fTitle, bTitle, 26, 70);
+                // Title & serial pill
+                using (var ft = new Font("Segoe UI", 18.5f, FontStyle.Bold))
+                using (var bt = new SolidBrush(Color.White))
+                using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                    g.DrawString(_manifest.title, ft, bt, new RectangleF(108, 18, 520, 34), sf);
 
-                using (var fSub = new Font("Segoe UI", 9.6f))
-                using (var bSub = new SolidBrush(Ui.TextSecondary))
-                    g.DrawString(T("Berjalan native di PC Windows tanpa emulator  \u00B7  psxrecomp", "Runs natively on Windows PC without an emulator  \u00B7  psxrecomp"), fSub, bSub, 28, 124);
+                var sPill = new RectangleF(108, 58, 96, 22);
+                using (var sp = LTheme.Pill(sPill))
+                using (var sbr = new LinearGradientBrush(sPill, _accentA, _accentB, 0f))
+                    g.FillPath(sbr, sp);
+                using (var fs = new Font("Segoe UI", 8.0f, FontStyle.Bold))
+                using (var bs = new SolidBrush(Color.White))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString(_manifest.serial ?? "PSX", fs, bs, sPill, sf);
+
+                using (var fm = new Font("Segoe UI", 9.0f))
+                using (var bm = new SolidBrush(Color.FromArgb(220, 232, 246)))
+                    g.DrawString("Port PC PS1 Native  \u00B7  OpenBIOS  \u00B7  Gunakan disc sendiri", fm, bm, 214, 60);
+
+                // Creator pill badge top-right
+                var cPill = new RectangleF(hero.Width - 208, 18, 184, 48);
+                using (var cp = LTheme.Pill(cPill))
+                using (var cbr = new SolidBrush(Color.FromArgb(190, 12, 16, 28)))
+                using (var cpen = new Pen(LTheme.Gold, 1.3f))
+                {
+                    g.FillPath(cbr, cp);
+                    g.DrawPath(cpen, cp);
+                }
+                if (_logo != null) g.DrawImage(_logo, hero.Width - 200, 24, 36, 36);
+                using (var fc1 = new Font("Segoe UI", 9.0f, FontStyle.Bold))
+                using (var bc1 = new SolidBrush(Color.White))
+                    g.DrawString("Ricky_Dzm", fc1, bc1, hero.Width - 156, 24);
+                using (var fc2 = new Font("Segoe UI", 7.0f, FontStyle.Bold))
+                using (var bc2 = new SolidBrush(LTheme.Gold))
+                    g.DrawString("THE CHILL BUILDER", fc2, bc2, hero.Width - 156, 42);
+
+                // BHS badge
+                var bhs = new RectangleF(hero.Width - 296, 56, 78, 24);
+                using (var bp = LTheme.Pill(bhs))
+                using (var bbr = new SolidBrush(Color.FromArgb(180, 14, 18, 30)))
+                using (var bpen = new Pen(LTheme.Gold, 1.1f))
+                {
+                    g.FillPath(bbr, bp);
+                    g.DrawPath(bpen, bp);
+                }
+                using (var fb = new Font("Segoe UI", 7.8f, FontStyle.Bold))
+                using (var bb = new SolidBrush(LTheme.Gold))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString("BHS: ID", fb, bb, bhs, sf);
             };
             Controls.Add(hero);
 
-            if (_creatorLogo != null)
-            {
-                hero.Controls.Add(new PictureBox
-                {
-                    Image = _creatorLogo,
-                    SizeMode = PictureBoxSizeMode.Zoom,
-                    Size = new Size(38, 38),
-                    Location = new Point(Width - 74, 18),
-                    BackColor = Color.Transparent
-                });
-            }
+            // Nav tabs & device status cards inside bottom of hero
+            _tabMain = new LPillBtn { Text = "Main & Grafis", Location = new Point(24, 108), Size = new Size(126, 36) };
+            _tabMain.Click += (s, e) => SwitchTab("main");
+            _tabCtrl = new LPillBtn { Text = "Kontrol", Location = new Point(158, 108), Size = new Size(98, 36) };
+            _tabCtrl.Click += (s, e) => SwitchTab("ctrl");
+            _tabCheat = new LPillBtn { Text = "Cheat (0/" + _cheatSections.Count + ")", Location = new Point(264, 108), Size = new Size(122, 36) };
+            _tabCheat.Click += (s, e) => SwitchTab("cheat");
+            hero.Controls.AddRange(new Control[] { _tabMain, _tabCtrl, _tabCheat });
 
-            // Disc selector row
-            Controls.Add(new Label
+            var devKbd = new DeviceCard("kbd", "Keyboard", "Siap", true) { Location = new Point(hero.Width - 438, 102) };
+            var devMouse = new DeviceCard("mouse", "Mouse", "Siap", true) { Location = new Point(hero.Width - 298, 102) };
+            var devPad = new DeviceCard("pad", "Stick / Pad", "Auto Detect", false) { Location = new Point(hero.Width - 158, 102) };
+            hero.Controls.AddRange(new Control[] { devKbd, devMouse, devPad });
+
+            // Pages
+            _pageMain = new Panel { Location = new Point(0, 170), Size = new Size(ClientSize.Width, 456), BackColor = LTheme.Bg };
+            _pageCtrl = new Panel { Location = new Point(0, 170), Size = new Size(ClientSize.Width, 456), BackColor = LTheme.Bg, Visible = false };
+            _pageCheat = new Panel { Location = new Point(0, 170), Size = new Size(ClientSize.Width, 456), BackColor = LTheme.Bg, Visible = false };
+            Controls.AddRange(new Control[] { _pageMain, _pageCtrl, _pageCheat });
+
+            BuildMainPage();
+            BuildCtrlPage();
+            BuildCheatPage();
+
+            // Footer matching PS2 Native Launcher
+            var footer = new Panel { Dock = DockStyle.Bottom, Height = 86, BackColor = Color.FromArgb(14, 19, 32) };
+            footer.Paint += (s, e) =>
             {
-                Text = T("FILE DISC  (.CHD / .BIN / .CUE / .ISO / .IMG)", "DISC IMAGE  (.CHD / .BIN / .CUE / .ISO / .IMG)"),
-                ForeColor = Ui.TextMuted,
-                Font = new Font("Segoe UI", 7.6f, FontStyle.Bold),
+                using (var pen = new Pen(LTheme.Border, 1f))
+                    e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0);
+            };
+            Controls.Add(footer);
+
+            footer.Controls.Add(new Label
+            {
+                Text = "Di game:  F1 Menu cepat  |  F5 Simpan cepat  |  F8 Muat cepat  |  F11 Layar penuh",
+                ForeColor = LTheme.Muted,
+                Font = new Font("Segoe UI", 8.2f),
                 AutoSize = true,
-                Location = new Point(28, 220)
+                Location = new Point(24, 10)
+            });
+            footer.Controls.Add(new Label
+            {
+                Text = "Port by Ricky_Dzm  \u00B7  " + AppVersion,
+                ForeColor = LTheme.Gold,
+                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
+                AutoSize = true,
+                Location = new Point(ClientSize.Width - 180, 10)
             });
 
-            var discWrap = new Panel { Location = new Point(28, 240), Size = new Size(640, 36), BackColor = Color.Transparent };
-            discWrap.Paint += (s, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var path = Ui.RoundRect(new RectangleF(0.5f, 0.5f, discWrap.Width - 2f, discWrap.Height - 2f), 8f))
-                using (var br = new SolidBrush(Ui.SurfaceSubtle))
-                using (var pen = new Pen(Ui.Border, 1f))
-                {
-                    e.Graphics.FillPath(br, path);
-                    e.Graphics.DrawPath(pen, path);
-                }
-            };
-            _discBox = new TextBox
-            {
-                Text = _settings.discPath ?? "",
-                Location = new Point(12, 9),
-                Width = 614,
-                BackColor = Ui.SurfaceSubtle,
-                ForeColor = Ui.Text,
-                BorderStyle = BorderStyle.None,
-                Font = new Font("Segoe UI", 9.2f)
-            };
-            _discBox.TextChanged += (s, e) => RefreshDiscStatus();
-            discWrap.Controls.Add(_discBox);
-            Controls.Add(discWrap);
+            var btnSave = MakeFooterBtn("Folder Save", 24, 108);
+            btnSave.Click += (s, e) => { string d = Path.Combine(_rootDir, "saves"); Directory.CreateDirectory(d); try { Process.Start("explorer.exe", d); } catch { } };
+            var btnState = MakeFooterBtn("Save State", 140, 104);
+            btnState.Click += (s, e) => { string d = Path.Combine(_rootDir, "saves"); Directory.CreateDirectory(d); try { Process.Start("explorer.exe", d); } catch { } };
+            var btnGame = MakeFooterBtn("Folder Game", 252, 108);
+            btnGame.Click += (s, e) => { try { Process.Start("explorer.exe", _rootDir); } catch { } };
+            footer.Controls.AddRange(new Control[] { btnSave, btnState, btnGame });
 
-            var btnBrowse = new RoundButton
-            {
-                Text = T("Pilih Disc...", "Browse..."),
-                Location = new Point(678, 240),
-                Size = new Size(106, 36),
-                FillColor = Ui.Surface,
-                HoverFillColor = Ui.SurfaceHover,
-                BorderColor = Ui.BorderLight,
-                Radius = 8f
-            };
-            btnBrowse.Click += (s, e) =>
-            {
-                using (var ofd = new OpenFileDialog { Filter = "PS1 Disc (*.chd;*.cue;*.bin;*.iso;*.img)|*.chd;*.cue;*.bin;*.iso;*.img|All (*.*)|*.*" })
-                {
-                    if (ofd.ShowDialog(this) == DialogResult.OK) _discBox.Text = ofd.FileName;
-                }
-            };
-            Controls.Add(btnBrowse);
+            footer.Controls.Add(new Label { Text = "Siap", ForeColor = LTheme.Muted, AutoSize = true, Location = new Point(376, 46) });
 
-            _discPill = new Panel { Location = new Point(794, 240), Size = new Size(124, 36), BackColor = Color.Transparent };
-            _discPill.Paint += (s, e) =>
+            var btnPlay = new LPillBtn
+            {
+                Text = "MAIN GAME",
+                Font = new Font("Segoe UI", 11f, FontStyle.Bold),
+                ForeColor = Color.White,
+                FillA = _accentA,
+                FillB = _accentB,
+                ShowBorder = false,
+                IsPill = false,
+                Radius = 10f,
+                Size = new Size(216, 44),
+                Location = new Point(ClientSize.Width - 240, 32)
+            };
+            btnPlay.Click += (s, e) => LaunchRunner();
+            footer.Controls.Add(btnPlay);
+        }
+
+        private LPillBtn MakeFooterBtn(string text, int x, int w)
+        {
+            return new LPillBtn
+            {
+                Text = text,
+                Location = new Point(x, 36),
+                Size = new Size(w, 36),
+                FillA = Color.FromArgb(24, 31, 48),
+                FillB = Color.FromArgb(24, 31, 48),
+                BorderColor = LTheme.Border,
+                IsPill = false,
+                Radius = 9f,
+                Font = new Font("Segoe UI", 8.6f, FontStyle.Bold)
+            };
+        }
+
+        private Panel MakeCard(Control parent, string heading, int y, int h)
+        {
+            var p = new Panel { Location = new Point(24, y), Size = new Size(ClientSize.Width - 48, h), BackColor = Color.Transparent };
+            p.Paint += (s, e) =>
             {
                 var g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-                using (var path = Ui.RoundRect(new RectangleF(0.5f, 0.5f, _discPill.Width - 2f, _discPill.Height - 2f), 8f))
-                using (var br = new SolidBrush(Color.FromArgb(26, _discStatusColor.R, _discStatusColor.G, _discStatusColor.B)))
-                using (var pen = new Pen(Color.FromArgb(75, _discStatusColor.R, _discStatusColor.G, _discStatusColor.B), 1f))
+                using (var path = LTheme.RoundRect(new RectangleF(0.5f, 0.5f, p.Width - 2f, p.Height - 2f), 12f))
+                using (var br = new SolidBrush(LTheme.Card))
+                using (var pen = new Pen(LTheme.Border, 1f))
                 {
                     g.FillPath(br, path);
                     g.DrawPath(pen, path);
                 }
-                using (var dot = new SolidBrush(_discStatusColor))
-                    g.FillEllipse(dot, 12, 14, 8, 8);
-                using (var f = new Font("Segoe UI", 8.2f, FontStyle.Bold))
-                using (var tb = new SolidBrush(_discStatusColor))
-                    g.DrawString(_discStatusText, f, tb, 26, 10);
+                using (var f = new Font("Segoe UI", 9.6f, FontStyle.Bold))
+                using (var br = new SolidBrush(LTheme.Gold))
+                    g.DrawString(heading, f, br, 18, 12);
             };
-            Controls.Add(_discPill);
-
-            // Settings card
-            var leftCard = new Panel { Location = new Point(28, 294), Size = new Size(540, 246), BackColor = Color.Transparent };
-            leftCard.Paint += (s, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var path = Ui.RoundRect(new RectangleF(0.5f, 0.5f, leftCard.Width - 2f, leftCard.Height - 2f), 12f))
-                using (var br = new SolidBrush(Ui.Surface))
-                using (var pen = new Pen(Ui.Border, 1f))
-                {
-                    e.Graphics.FillPath(br, path);
-                    e.Graphics.DrawPath(pen, path);
-                }
-            };
-            Controls.Add(leftCard);
-
-            AddLabelDrop(leftCard, T("SKALA RESOLUSI", "RESOLUTION SCALE"), 20, 18, out _scaleBox, new[] { "1x (Native)", "2x (HD)", "3x (Full HD)", "4x (Ultra)" }, Math.Max(0, Math.Min(3, _settings.scale - 1)));
-            AddLabelDrop(leftCard, T("FILTER GAMBAR", "IMAGE FILTER"), 280, 18, out _filterBox, new[] { "Sharp", "Smooth", "CRT" }, _settings.filter);
-            AddLabelDrop(leftCard, "BACKEND", 20, 78, out _backendBox, new[] { "Auto", "OpenGL", "Software" }, _settings.backend);
-            AddLabelDrop(leftCard, T("KONTROLER", "CONTROLLER"), 280, 78, out _ctrlBox, new[] { "DualShock", "Analog", "Digital" }, _settings.controller);
-            AddLabelDrop(leftCard, "BIOS", 20, 138, out _biosBox, new[] { "OpenBIOS", "SCPH1001.BIN" }, _settings.biosMode);
-
-            _chkWide = AddToggle(leftCard, "16:9 Wide", 280, 154, _settings.widescreen, 124);
-            _chkFull = AddToggle(leftCard, "Fullscreen", 412, 154, _settings.fullscreen, 118);
-            _chkPgxp = AddToggle(leftCard, "PGXP Anti-Wobble", 20, 202, _settings.pgxp, 174);
-            _chkFastCd = AddToggle(leftCard, "Fast CD Loading", 206, 202, _settings.fastCd, 164);
-            _chkAudio = AddToggle(leftCard, T("Audio Aktif", "Audio On"), 382, 202, _settings.audioEnabled, 136);
-
-            // Cheats card
-            var rightCard = new Panel { Location = new Point(584, 294), Size = new Size(334, 246), BackColor = Color.Transparent };
-            rightCard.Paint += (s, e) =>
-            {
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var path = Ui.RoundRect(new RectangleF(0.5f, 0.5f, rightCard.Width - 2f, rightCard.Height - 2f), 12f))
-                using (var br = new SolidBrush(Ui.Surface))
-                using (var pen = new Pen(Ui.Border, 1f))
-                {
-                    e.Graphics.FillPath(br, path);
-                    e.Graphics.DrawPath(pen, path);
-                }
-            };
-            Controls.Add(rightCard);
-
-            _cheatLbl = new Label { Text = "CHEATS  (0/0)", ForeColor = _accentA, Font = new Font("Segoe UI", 7.8f, FontStyle.Bold), AutoSize = true, Location = new Point(18, 16), BackColor = Color.Transparent };
-            rightCard.Controls.Add(_cheatLbl);
-
-            if (_cheatSections.Count > 0)
-            {
-                _cheatList = new CheckedListBox
-                {
-                    Location = new Point(16, 42),
-                    Size = new Size(302, 188),
-                    BackColor = Ui.SurfaceSubtle,
-                    ForeColor = Ui.Text,
-                    BorderStyle = BorderStyle.None,
-                    CheckOnClick = true
-                };
-                var disabled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                string dp = Path.Combine(_gameDir, "cheats_disabled.txt");
-                if (File.Exists(dp))
-                    foreach (var l in File.ReadAllLines(dp, Encoding.UTF8))
-                        if (!string.IsNullOrWhiteSpace(l)) disabled.Add(l.Trim());
-                foreach (var sec in _cheatSections)
-                    _cheatList.Items.Add(sec, !disabled.Contains(sec));
-                _cheatList.ItemCheck += (s, e) => BeginInvoke((Action)SaveCheatDisabledList);
-                rightCard.Controls.Add(_cheatList);
-            }
-            else
-            {
-                var emptyCheat = new Label
-                {
-                    Text = T("Belum ada cheat.\n\nTambahkan kode di:\ngame\\cheats.cht\nformat [Nama Cheat]",
-                             "No cheats yet.\n\nAdd codes in:\ngame\\cheats.cht\nusing [Cheat Name]"),
-                    ForeColor = Ui.TextMuted,
-                    Font = new Font("Segoe UI", 8.8f),
-                    TextAlign = ContentAlignment.MiddleCenter,
-                    Location = new Point(20, 62),
-                    Size = new Size(294, 150),
-                    BackColor = Color.Transparent
-                };
-                rightCard.Controls.Add(emptyCheat);
-            }
-            UpdateCheatCount();
-
-            // Action bar
-            var btnPlay = new RoundButton
-            {
-                Text = T("MAIN SEKARANG", "PLAY NOW"),
-                Location = new Point(28, 558),
-                Size = new Size(256, 44),
-                FillColor = _accentA,
-                HoverFillColor = ControlPaint.Light(_accentA, 0.14f),
-                ForeColor = Color.FromArgb(8, 14, 22),
-                ShowBorder = false,
-                Radius = 9f,
-                Font = new Font("Segoe UI", 10.5f, FontStyle.Bold)
-            };
-            btnPlay.Click += (s, e) => LaunchRunner();
-            Controls.Add(btnPlay);
-
-            var btnGameDir = MakeSecBtn(T("Folder Game", "Game Folder"), 298, 122);
-            btnGameDir.Click += (s, e) => { try { Process.Start("explorer.exe", _rootDir); } catch { } };
-            Controls.Add(btnGameDir);
-
-            var btnSaves = MakeSecBtn(T("Folder Save", "Saves Folder"), 430, 122);
-            btnSaves.Click += (s, e) =>
-            {
-                string sd = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.memcardDir) ? "saves" : _manifest.memcardDir);
-                Directory.CreateDirectory(sd);
-                try { Process.Start("explorer.exe", sd); } catch { }
-            };
-            Controls.Add(btnSaves);
-
-            var btnLang = MakeSecBtn(Lang == "en" ? "Bahasa: EN" : "Bahasa: ID", 794, 124);
-            btnLang.Click += (s, e) =>
-            {
-                _settings.language = Lang == "en" ? "id" : "en";
-                SaveSettings();
-                Application.Restart();
-            };
-            Controls.Add(btnLang);
+            parent.Controls.Add(p);
+            return p;
         }
 
-        private RoundButton MakeSecBtn(string text, int x, int w)
+        private void BuildMainPage()
         {
-            return new RoundButton
+            // Card 1: Disc File
+            var c1 = MakeCard(_pageMain, "File Disc Game PS1 (.chd / .iso / .bin / .cue)", 4, 96);
+            _discBox = new TextBox
             {
-                Text = text,
-                Location = new Point(x, 560),
-                Size = new Size(w, 40),
-                FillColor = Ui.Surface,
-                HoverFillColor = Ui.SurfaceHover,
-                BorderColor = Ui.Border,
-                ForeColor = Ui.TextSecondary,
-                Radius = 8f,
-                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold)
+                Text = _settings.discPath ?? "",
+                Location = new Point(18, 38),
+                Width = c1.Width - 150,
+                BackColor = LTheme.Input,
+                ForeColor = LTheme.Text,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = new Font("Segoe UI", 9.2f)
             };
+            _discBox.TextChanged += (s, e) => RefreshDiscStatus();
+            c1.Controls.Add(_discBox);
+
+            var btnBrowse = new LPillBtn
+            {
+                Text = "Pilih Disc...",
+                Location = new Point(c1.Width - 122, 36),
+                Size = new Size(104, 28),
+                FillA = LTheme.Input,
+                FillB = LTheme.Input,
+                BorderColor = LTheme.BorderLight
+            };
+            btnBrowse.Click += (s, e) =>
+            {
+                using (var ofd = new OpenFileDialog { Filter = "PS1 Disc (*.chd;*.iso;*.cue;*.bin;*.img)|*.chd;*.iso;*.cue;*.bin;*.img|All (*.*)|*.*" })
+                    if (ofd.ShowDialog(this) == DialogResult.OK) _discBox.Text = ofd.FileName;
+            };
+            c1.Controls.Add(btnBrowse);
+
+            _discStatusLbl = new Label { Location = new Point(18, 68), AutoSize = true, Font = new Font("Segoe UI", 8.6f, FontStyle.Bold), ForeColor = LTheme.Ok };
+            c1.Controls.Add(_discStatusLbl);
+
+            // Card 2: Graphics
+            var c2 = MakeCard(_pageMain, "Tampilan & Kualitas Grafis", 112, 198);
+            AddRowDrop(c2, "Perender GPU:", 18, 42, out _gpuBox, new[] { "Auto (OpenGL)", "OpenGL", "Software" }, _settings.backend);
+            AddRowDrop(c2, "Resolusi Internal:", 412, 42, out _scaleBox, new[] { "1x (Native)", "2x (HD - Fastest)", "3x (Full HD)", "4x (Ultra 4K)" }, Math.Max(0, Math.Min(3, _settings.scale - 1)));
+            AddRowDrop(c2, "Ketajaman 2D / UI:", 18, 82, out _sharpBox, new[] { "Sharp (Default)", "Smooth (Linear)", "CRT Scanlines" }, _settings.filter);
+            AddRowDrop(c2, "BIOS Backend:", 412, 82, out _biosBox, new[] { "OpenBIOS (MIT)", "SCPH1001.BIN" }, _settings.biosMode);
+            AddRowDrop(c2, "Kontroler:", 18, 122, out _ctrlBox, new[] { "DualShock", "Analog", "Digital" }, _settings.controller);
+
+            _chkWide = AddChk(c2, "Layar Lebar (16:9)", 412, 125, _settings.widescreen, 155);
+            _chkFull = AddChk(c2, "Layar Penuh (F11)", 580, 125, _settings.fullscreen, 155);
+            _chkPgxp = AddChk(c2, "PGXP Anti-Wobble", 18, 160, _settings.pgxp, 168);
+            _chkFastCd = AddChk(c2, "Fast CD Loading", 210, 160, _settings.fastCd, 155);
+            _chkAudio = AddChk(c2, "Audio Aktif", 412, 160, _settings.audioEnabled, 130);
+
+            // Card 3: Performance & Presets
+            var c3 = MakeCard(_pageMain, "Performa, FPS & Preset Cepat", 322, 126);
+            c3.Controls.Add(new Label { Text = "Mode Boot:", ForeColor = LTheme.Muted, AutoSize = true, Location = new Point(18, 44) });
+            c3.Controls.Add(new Label { Text = "OpenBIOS (Native LLE)", ForeColor = LTheme.Text, AutoSize = true, Location = new Point(140, 44), Font = new Font("Segoe UI", 9f, FontStyle.Bold) });
+            AddRowDrop(c3, "Batas FPS:", 412, 38, out _fpsBox, new[] { "Default (60 Hz Synced)", "Uncapped", "PAL 50 Hz" }, _settings.fpsMode);
+
+            c3.Controls.Add(new Label { Text = "Preset:", ForeColor = LTheme.Muted, AutoSize = true, Location = new Point(18, 86) });
+            AddPresetBtn(c3, "Fast 1x", 76, 80, () => { _scaleBox.SelectedIndex = 0; _chkPgxp.Checked = false; });
+            AddPresetBtn(c3, "Balanced 2x", 164, 98, () => { _scaleBox.SelectedIndex = 1; _chkPgxp.Checked = false; });
+            AddPresetBtn(c3, "HD 3x", 270, 74, () => { _scaleBox.SelectedIndex = 2; _chkPgxp.Checked = true; });
+            AddPresetBtn(c3, "4K 4x", 352, 74, () => { _scaleBox.SelectedIndex = 3; _chkPgxp.Checked = true; });
+            AddPresetBtn(c3, "PGXP Boost", 434, 98, () => { _chkPgxp.Checked = true; _chkFastCd.Checked = true; });
+            var btnReset = new LPillBtn { Text = "Reset Grafis", Location = new Point(c3.Width - 132, 80), Size = new Size(112, 28), FillA = LTheme.Input, FillB = LTheme.Input, BorderColor = LTheme.BorderLight };
+            btnReset.Click += (s, e) => { _scaleBox.SelectedIndex = 1; _sharpBox.SelectedIndex = 0; _chkWide.Checked = false; _chkFull.Checked = false; _chkPgxp.Checked = false; _chkFastCd.Checked = false; _chkAudio.Checked = true; };
+            c3.Controls.Add(btnReset);
         }
 
-        private void AddLabelDrop(Control parent, string label, int x, int y, out DarkDropdown dd, string[] items, int selIdx)
+        private void AddPresetBtn(Control parent, string text, int x, int w, Action onClick)
         {
-            parent.Controls.Add(new Label
-            {
-                Text = label,
-                ForeColor = Ui.TextMuted,
-                Font = new Font("Segoe UI", 7.4f, FontStyle.Bold),
-                AutoSize = true,
-                Location = new Point(x, y),
-                BackColor = Color.Transparent
-            });
-            dd = new DarkDropdown { Location = new Point(x, y + 18), Size = new Size(240, 34), AccentColor = _accentA };
+            var b = new LPillBtn { Text = text, Location = new Point(x, 80), Size = new Size(w, 28), FillA = LTheme.Input, FillB = LTheme.Input, BorderColor = LTheme.BorderLight, Font = new Font("Segoe UI", 8.2f, FontStyle.Bold) };
+            b.Click += (s, e) => onClick();
+            parent.Controls.Add(b);
+        }
+
+        private void AddRowDrop(Control parent, string label, int x, int y, out LDropdown dd, string[] items, int idx)
+        {
+            parent.Controls.Add(new Label { Text = label, ForeColor = LTheme.Muted, AutoSize = true, Location = new Point(x, y + 6) });
+            dd = new LDropdown { Location = new Point(x + 148, y), Size = new Size(216, 30), AccentColor = _accentA };
             dd.Items.AddRange(items);
-            dd.SelectedIndex = Math.Max(0, Math.Min(items.Length - 1, selIdx));
+            dd.SelectedIndex = Math.Max(0, Math.Min(items.Length - 1, idx));
             parent.Controls.Add(dd);
         }
 
-        private void AddLabelDrop(Control parent, string label, int x, int y, out DarkDropdown dd, string[] items, string selected)
+        private void AddRowDrop(Control parent, string label, int x, int y, out LDropdown dd, string[] items, string needle)
         {
-            int idx = 0;
-            for (int i = 0; i < items.Length; i++)
-                if (items[i].Equals(selected, StringComparison.OrdinalIgnoreCase)) { idx = i; break; }
-            AddLabelDrop(parent, label, x, y, out dd, items, idx);
+            AddRowDrop(parent, label, x, y, out dd, items, 0);
+            dd.SelectByContains(needle ?? "");
         }
 
-        private ToggleSwitch AddToggle(Control parent, string text, int x, int y, bool value, int width)
+        private LCheck AddChk(Control parent, string text, int x, int y, bool val, int w)
         {
-            var t = new ToggleSwitch { Text = text, Checked = value, AccentColor = _accentA, Location = new Point(x, y), Size = new Size(width, 26) };
-            parent.Controls.Add(t);
-            return t;
+            var c = new LCheck { Text = text, Checked = val, AccentColor = _accentA, Location = new Point(x, y), Size = new Size(w, 24) };
+            parent.Controls.Add(c);
+            return c;
+        }
+
+        private void BuildCtrlPage()
+        {
+            var c = MakeCard(_pageCtrl, "Pemetaan Kontrol Keyboard & Stick / DualShock", 4, 300);
+            string[] rows = {
+                "D-Pad              :  Panah / W A S D",
+                "Tombol Cross (X)   :  Z / Enter",
+                "Tombol Circle (O)  :  X / Backspace",
+                "Tombol Square      :  A",
+                "Tombol Triangle    :  S",
+                "L1 / R1            :  Q / E",
+                "L2 / R2            :  1 / 3",
+                "Start / Select     :  Enter / Shift",
+                "Gamepad USB / XInput otomatis terdeteksi di dalam game."
+            };
+            int y = 48;
+            foreach (var r in rows)
+            {
+                c.Controls.Add(new Label { Text = r, ForeColor = LTheme.Text, Font = new Font("Consolas", 9.6f), AutoSize = true, Location = new Point(22, y) });
+                y += 26;
+            }
+        }
+
+        private void BuildCheatPage()
+        {
+            var c = MakeCard(_pageCheat, "Daftar Cheat GameShark / Action Replay (.cht)", 4, 360);
+            _cheatList = new CheckedListBox { Location = new Point(18, 44), Size = new Size(c.Width - 36, 294), BackColor = LTheme.Input, ForeColor = LTheme.Text, BorderStyle = BorderStyle.None, CheckOnClick = true };
+            foreach (var sec in _cheatSections) _cheatList.Items.Add(sec, true);
+            c.Controls.Add(_cheatList);
+            if (_cheatSections.Count == 0)
+            {
+                c.Controls.Add(new Label
+                {
+                    Text = "Belum ada cheat untuk game ini.\nTambahkan file game\\cheats.cht dengan format [Nama Cheat].",
+                    ForeColor = LTheme.Muted,
+                    AutoSize = true,
+                    Location = new Point(24, 150)
+                });
+            }
+        }
+
+        private void SwitchTab(string key)
+        {
+            _pageMain.Visible = key == "main";
+            _pageCtrl.Visible = key == "ctrl";
+            _pageCheat.Visible = key == "cheat";
+            foreach (var pair in new[] { Tuple.Create(_tabMain, "main"), Tuple.Create(_tabCtrl, "ctrl"), Tuple.Create(_tabCheat, "cheat") })
+            {
+                bool active = pair.Item2 == key;
+                pair.Item1.FillA = active ? _accentA : Color.FromArgb(20, 26, 42);
+                pair.Item1.FillB = active ? _accentB : Color.FromArgb(20, 26, 42);
+                pair.Item1.ShowBorder = !active;
+                pair.Item1.Invalidate();
+            }
         }
 
         private void RefreshDiscStatus()
@@ -889,67 +920,43 @@ namespace Ps1NativeLauncher
             string p = _discBox.Text.Trim();
             if (string.IsNullOrEmpty(p) || !File.Exists(p))
             {
-                _discStatusText = T("Pilih disc", "Select disc");
-                _discStatusColor = Ui.StatusWarn;
+                _discStatusLbl.Text = "Pilih file disc game PS1 (.chd / .iso / .bin / .cue)";
+                _discStatusLbl.ForeColor = LTheme.Warn;
+                return;
             }
-            else if (p.EndsWith(".chd", StringComparison.OrdinalIgnoreCase))
+            string fn = Path.GetFileName(p);
+            if (p.EndsWith(".chd", StringComparison.OrdinalIgnoreCase))
             {
-                _discStatusText = T("CHD siap", "CHD ready");
-                _discStatusColor = Ui.StatusOk;
+                _discStatusLbl.Text = "Disc siap: " + fn + " (CHD native \u2713)";
+                _discStatusLbl.ForeColor = LTheme.Ok;
+                return;
+            }
+            string det = Ps1DiscInspector.TryReadSerial(p);
+            if (!string.IsNullOrEmpty(det))
+            {
+                _discStatusLbl.Text = "Disc siap: " + fn + " (" + det + " \u2713)";
+                _discStatusLbl.ForeColor = LTheme.Ok;
             }
             else
             {
-                string detected = Ps1DiscInspector.TryReadSerial(p);
-                string expected = Ps1DiscInspector.NormalizeSerial(_manifest.serial);
-                if (!string.IsNullOrEmpty(detected) && !string.IsNullOrEmpty(expected) &&
-                    Ps1DiscInspector.NormalizeSerial(detected) == expected)
-                {
-                    _discStatusText = "Disc ready";
-                    _discStatusColor = Ui.StatusOk;
-                }
-                else if (!string.IsNullOrEmpty(detected))
-                {
-                    _discStatusText = detected;
-                    _discStatusColor = Ui.StatusWarn;
-                }
-                else
-                {
-                    _discStatusText = T("File siap", "File ready");
-                    _discStatusColor = Ui.StatusOk;
-                }
+                _discStatusLbl.Text = "Disc siap: " + fn;
+                _discStatusLbl.ForeColor = LTheme.Ok;
             }
-            if (_discPill != null) _discPill.Invalidate();
         }
 
         private void LaunchRunner()
         {
             SaveSettings();
-            string runnerRel = string.IsNullOrEmpty(_manifest.runner) ? @"bin\ps1run.exe" : _manifest.runner;
-            string runnerPath = Path.Combine(_rootDir, runnerRel);
-            if (!File.Exists(runnerPath))
+            string rp = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.runner) ? @"bin\ps1run.exe" : _manifest.runner);
+            if (!File.Exists(rp))
             {
-                MessageBox.Show(this,
-                    T("Executable native tidak ditemukan:\n", "Native executable not found:\n") + runnerPath,
-                    "PS1 Native Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Executable tidak ditemukan:\n" + rp, "Launcher", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
             var args = new List<string>();
             if (!string.IsNullOrEmpty(_settings.discPath) && File.Exists(_settings.discPath))
                 args.Add("--disc \"" + _settings.discPath + "\"");
-            args.Add("--scale " + _settings.scale);
-            if (_settings.widescreen) args.Add("--widescreen");
-            if (_settings.fullscreen) args.Add("--fullscreen");
-            if (_settings.pgxp) args.Add("--pgxp");
-            if (_settings.fastCd) args.Add("--fast-cd");
-            if (!_settings.audioEnabled) args.Add("--mute");
-
-            var psi = new ProcessStartInfo(runnerPath, string.Join(" ", args.ToArray()))
-            {
-                WorkingDirectory = Path.GetDirectoryName(runnerPath) ?? _rootDir,
-                UseShellExecute = false
-            };
-            try { Process.Start(psi); }
+            try { Process.Start(new ProcessStartInfo(rp, string.Join(" ", args.ToArray())) { WorkingDirectory = Path.GetDirectoryName(rp) ?? _rootDir, UseShellExecute = false }); }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
     }
