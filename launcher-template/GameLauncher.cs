@@ -523,6 +523,10 @@ namespace Ps1NativeLauncher
         private LCheck _chkWide, _chkFull, _chkPgxp, _chkFastCd, _chkAudio;
         private CheckedListBox _cheatList;
         private readonly List<string> _cheatSections = new List<string>();
+        private readonly Dictionary<string, List<Tuple<uint, uint, bool>>> _cheatCodes = new Dictionary<string, List<Tuple<uint, uint, bool>>>(StringComparer.OrdinalIgnoreCase);
+        private Timer _cheatTimer;
+        private System.Net.Sockets.TcpClient _cheatClient;
+        private const int CheatDebugPort = 4370;
         private readonly Dictionary<string, string> _binds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, LPillBtn> _bindButtons = new Dictionary<string, LPillBtn>(StringComparer.OrdinalIgnoreCase);
         private string _capturingBind;
@@ -628,15 +632,49 @@ namespace Ps1NativeLauncher
         private void LoadCheats()
         {
             _cheatSections.Clear();
+            _cheatCodes.Clear();
             _cheatFile = Path.Combine(_gameDir, "cheats.cht");
             if (!File.Exists(_cheatFile)) _cheatFile = Path.Combine(_gameDir, "cheats.pnach");
             if (!File.Exists(_cheatFile)) return;
+            string current = null;
             foreach (var raw in File.ReadAllLines(_cheatFile, Encoding.UTF8))
             {
                 string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#") || line.StartsWith(";")) continue;
                 if (line.StartsWith("[") && line.EndsWith("]") && line.Length > 2)
-                    _cheatSections.Add(line.Substring(1, line.Length - 2).Trim());
+                {
+                    current = line.Substring(1, line.Length - 2).Trim();
+                    if (!_cheatCodes.ContainsKey(current))
+                    {
+                        _cheatSections.Add(current);
+                        _cheatCodes[current] = new List<Tuple<uint, uint, bool>>();
+                    }
+                    continue;
+                }
+                if (current == null) continue;
+                var parts = Regex.Split(line, @"\s+");
+                if (parts.Length >= 2 && parts[0].Length == 8 && parts[1].Length >= 4)
+                {
+                    uint code, val;
+                    if (uint.TryParse(parts[0], System.Globalization.NumberStyles.HexNumber, null, out code) &&
+                        uint.TryParse(parts[1].Substring(0, 4), System.Globalization.NumberStyles.HexNumber, null, out val))
+                    {
+                        uint type = code >> 24;
+                        uint addr = 0x80000000u | (code & 0x00FFFFFFu);
+                        if (type == 0x80) _cheatCodes[current].Add(Tuple.Create(addr, val & 0xFFFFu, true));
+                        else if (type == 0x30) _cheatCodes[current].Add(Tuple.Create(addr, val & 0xFFu, false));
+                    }
+                }
             }
+        }
+
+        private void UpdateCheatTabText()
+        {
+            if (_tabCheat == null) return;
+            int total = _cheatSections.Count;
+            int on = (_cheatList != null) ? _cheatList.CheckedItems.Count : 0;
+            _tabCheat.Text = string.Format("Cheat ({0}/{1})", on, total);
+            _tabCheat.Invalidate();
         }
 
         private void BuildUi()
@@ -1371,8 +1409,33 @@ namespace Ps1NativeLauncher
         private void BuildCheatPage()
         {
             var c = MakeCard(_pageCheat, "Daftar Cheat GameShark / Action Replay (.cht)", 4, 360);
-            _cheatList = new CheckedListBox { Location = new Point(18, 44), Size = new Size(c.Width - 36, 294), BackColor = LTheme.Input, ForeColor = LTheme.Text, BorderStyle = BorderStyle.None, CheckOnClick = true };
-            foreach (var sec in _cheatSections) _cheatList.Items.Add(sec, true);
+            var btnAll = new LPillBtn
+            {
+                Text = "Pilih Semua",
+                Font = new Font("Segoe UI", 7.8f, FontStyle.Bold),
+                FillA = _accentA, FillB = _accentB,
+                ForeColor = Color.FromArgb(18, 14, 10),
+                ShowBorder = false, IsPill = true,
+                Size = new Size(92, 24), Location = new Point(588, 10)
+            };
+            btnAll.Click += (s, e) => { for (int i = 0; i < _cheatList.Items.Count; i++) _cheatList.SetItemChecked(i, true); UpdateCheatTabText(); };
+            c.Controls.Add(btnAll);
+
+            var btnNone = new LPillBtn
+            {
+                Text = "Hapus Semua",
+                Font = new Font("Segoe UI", 7.8f, FontStyle.Bold),
+                FillA = LTheme.Input, FillB = LTheme.Input,
+                ForeColor = LTheme.Text, BorderColor = LTheme.Border,
+                IsPill = true,
+                Size = new Size(96, 24), Location = new Point(688, 10)
+            };
+            btnNone.Click += (s, e) => { for (int i = 0; i < _cheatList.Items.Count; i++) _cheatList.SetItemChecked(i, false); UpdateCheatTabText(); };
+            c.Controls.Add(btnNone);
+
+            _cheatList = new CheckedListBox { Location = new Point(18, 44), Size = new Size(c.Width - 36, 294), BackColor = LTheme.Input, ForeColor = LTheme.Text, BorderStyle = BorderStyle.None, CheckOnClick = true, Font = new Font("Segoe UI", 9.6f) };
+            foreach (var sec in _cheatSections) _cheatList.Items.Add(sec, false);
+            _cheatList.ItemCheck += (s, e) => { BeginInvoke((Action)UpdateCheatTabText); };
             c.Controls.Add(_cheatList);
             if (_cheatSections.Count == 0)
             {
@@ -1384,6 +1447,7 @@ namespace Ps1NativeLauncher
                     Location = new Point(24, 150)
                 });
             }
+            UpdateCheatTabText();
         }
 
         private void SwitchTab(string key)
@@ -1522,8 +1586,11 @@ namespace Ps1NativeLauncher
             string savesDir = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.memcardDir) ? "saves" : _manifest.memcardDir);
             Directory.CreateDirectory(savesDir);
 
+            var activeCheats = GetCheckedCheatCodes();
             var args = new List<string>();
             args.Add("--no-launcher");
+            if (activeCheats.Count > 0)
+                args.Add("--debug-port " + CheatDebugPort);
             string scphBios = Path.Combine(Path.GetDirectoryName(rp) ?? _rootDir, "bios", "SCPH1001.BIN");
             if (File.Exists(scphBios))
                 args.Add("--bios \"" + scphBios + "\"");
@@ -1554,10 +1621,78 @@ namespace Ps1NativeLauncher
                     psi.EnvironmentVariables["PSX_BIOS_HLE"] = "1";
                     psi.EnvironmentVariables["PSX_BIOS_HLE_KEEP_INTRO"] = "0";
                 }
+                if (activeCheats.Count > 0)
+                    psi.EnvironmentVariables["PSX_DEBUG_SERVER"] = "1";
                 _gameProc = Process.Start(psi);
                 StartF1Watcher(savesDir);
+                if (activeCheats.Count > 0) StartCheatLoop(activeCheats);
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        }
+
+        private List<Tuple<uint, uint, bool>> GetCheckedCheatCodes()
+        {
+            var list = new List<Tuple<uint, uint, bool>>();
+            if (_cheatList == null) return list;
+            foreach (var item in _cheatList.CheckedItems)
+            {
+                string key = item.ToString();
+                List<Tuple<uint, uint, bool>> codes;
+                if (_cheatCodes.TryGetValue(key, out codes))
+                    list.AddRange(codes);
+            }
+            return list;
+        }
+
+        private void StartCheatLoop(List<Tuple<uint, uint, bool>> codes)
+        {
+            StopCheatLoop();
+            _cheatTimer = new Timer { Interval = 500 };
+            _cheatTimer.Tick += (s, e) =>
+            {
+                if (_gameProc == null || _gameProc.HasExited) { StopCheatLoop(); return; }
+                try
+                {
+                    if (_cheatClient == null || !_cheatClient.Connected)
+                    {
+                        _cheatClient = new System.Net.Sockets.TcpClient();
+                        _cheatClient.SendTimeout = 150;
+                        _cheatClient.ReceiveTimeout = 150;
+                        var ar = _cheatClient.BeginConnect("127.0.0.1", CheatDebugPort, null, null);
+                        if (!ar.AsyncWaitHandle.WaitOne(120)) { _cheatClient.Close(); _cheatClient = null; return; }
+                        _cheatClient.EndConnect(ar);
+                    }
+                    var stream = _cheatClient.GetStream();
+                    var sb = new StringBuilder();
+                    foreach (var c in codes)
+                    {
+                        if (c.Item3)
+                        {
+                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item1, c.Item2 & 0xFFu);
+                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item1 + 1, (c.Item2 >> 8) & 0xFFu);
+                        }
+                        else
+                        {
+                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item1, c.Item2 & 0xFFu);
+                        }
+                    }
+                    byte[] data = Encoding.ASCII.GetBytes(sb.ToString());
+                    stream.Write(data, 0, data.Length);
+                    byte[] buf = new byte[1024];
+                    while (stream.DataAvailable) stream.Read(buf, 0, buf.Length);
+                }
+                catch
+                {
+                    if (_cheatClient != null) { try { _cheatClient.Close(); } catch { } _cheatClient = null; }
+                }
+            };
+            _cheatTimer.Start();
+        }
+
+        private void StopCheatLoop()
+        {
+            if (_cheatTimer != null) { _cheatTimer.Stop(); _cheatTimer.Dispose(); _cheatTimer = null; }
+            if (_cheatClient != null) { try { _cheatClient.Close(); } catch { } _cheatClient = null; }
         }
 
         private void StartF1Watcher(string savesDir)
@@ -1645,6 +1780,7 @@ namespace Ps1NativeLauncher
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            StopCheatLoop();
             StopF1Watcher();
             if (_quickMenu != null && !_quickMenu.IsDisposed) _quickMenu.Close();
             base.OnFormClosing(e);
