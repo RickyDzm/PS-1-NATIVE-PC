@@ -524,8 +524,8 @@ namespace Ps1NativeLauncher
         private CheckedListBox _cheatList;
         private readonly List<string> _cheatSections = new List<string>();
         private readonly Dictionary<string, List<Tuple<uint, uint, uint>>> _cheatCodes = new Dictionary<string, List<Tuple<uint, uint, uint>>>(StringComparer.OrdinalIgnoreCase);
-        private Timer _cheatTimer;
-        private System.Net.Sockets.TcpClient _cheatClient;
+        private System.Threading.Thread _cheatThread;
+        private volatile bool _cheatRunning;
         private const int CheatDebugPort = 4370;
         private readonly Dictionary<string, string> _binds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, LPillBtn> _bindButtons = new Dictionary<string, LPillBtn>(StringComparer.OrdinalIgnoreCase);
@@ -1643,127 +1643,103 @@ namespace Ps1NativeLauncher
             return list;
         }
 
-        private static bool CheckRamEqual(System.Net.Sockets.NetworkStream stream, uint addr, uint expect, bool is16)
+        private static string SendDebugCmd(string json)
         {
             try
             {
-                string req = string.Format("{{\"cmd\":\"read_ram\",\"addr\":\"0x{0:X8}\",\"len\":{1}}}\n", addr, is16 ? 2 : 1);
-                byte[] qb = Encoding.ASCII.GetBytes(req);
-                stream.Write(qb, 0, qb.Length);
-                var sb = new StringBuilder();
-                byte[] buf = new byte[512];
-                int waited = 0;
-                while (waited < 200)
+                using (var client = new System.Net.Sockets.TcpClient())
                 {
-                    if (stream.DataAvailable)
-                    {
-                        int n = stream.Read(buf, 0, buf.Length);
-                        if (n <= 0) break;
-                        sb.Append(Encoding.ASCII.GetString(buf, 0, n));
-                        string s = sb.ToString();
-                        int nl = s.IndexOf('\n');
-                        if (nl >= 0 || s.Contains("}"))
-                        {
-                            var m = Regex.Match(s, "\"hex\"\\s*:\\s*\"([0-9a-fA-F]+)\"");
-                            if (!m.Success) return false;
-                            string hx = m.Groups[1].Value;
-                            if (is16 && hx.Length >= 4)
-                            {
-                                uint lo = Convert.ToUInt32(hx.Substring(0, 2), 16);
-                                uint hi = Convert.ToUInt32(hx.Substring(2, 2), 16);
-                                return (lo | (hi << 8)) == (expect & 0xFFFFu);
-                            }
-                            if (!is16 && hx.Length >= 2)
-                                return Convert.ToUInt32(hx.Substring(0, 2), 16) == (expect & 0xFFu);
-                            return false;
-                        }
-                    }
-                    else
-                    {
-                        System.Threading.Thread.Sleep(4);
-                        waited += 4;
-                    }
+                    client.NoDelay = true;
+                    client.SendTimeout = 200;
+                    client.ReceiveTimeout = 200;
+                    var ar = client.BeginConnect("127.0.0.1", CheatDebugPort, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(120)) return null;
+                    client.EndConnect(ar);
+                    var stream = client.GetStream();
+                    byte[] qb = Encoding.ASCII.GetBytes(json + "\n");
+                    stream.Write(qb, 0, qb.Length);
+                    byte[] buf = new byte[512];
+                    int n = stream.Read(buf, 0, buf.Length);
+                    return n > 0 ? Encoding.ASCII.GetString(buf, 0, n) : null;
                 }
             }
-            catch { }
+            catch { return null; }
+        }
+
+        private static bool CheckRamEqual(uint addr, uint expect, bool is16)
+        {
+            string resp = SendDebugCmd(string.Format("{{\"id\":1,\"cmd\":\"read_ram\",\"addr\":\"0x{0:X8}\",\"len\":{1}}}", addr, is16 ? 2 : 1));
+            if (string.IsNullOrEmpty(resp)) return false;
+            var m = Regex.Match(resp, "\"hex\"\\s*:\\s*\"([0-9a-fA-F]+)\"");
+            if (!m.Success) return false;
+            string hx = m.Groups[1].Value;
+            if (is16 && hx.Length >= 4)
+            {
+                uint lo = Convert.ToUInt32(hx.Substring(0, 2), 16);
+                uint hi = Convert.ToUInt32(hx.Substring(2, 2), 16);
+                return (lo | (hi << 8)) == (expect & 0xFFFFu);
+            }
+            if (!is16 && hx.Length >= 2)
+                return Convert.ToUInt32(hx.Substring(0, 2), 16) == (expect & 0xFFu);
             return false;
+        }
+
+        private static void WriteRamByte(uint addr, uint val)
+        {
+            SendDebugCmd(string.Format("{{\"id\":1,\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}", addr, val & 0xFFu));
         }
 
         private void StartCheatLoop()
         {
             StopCheatLoop();
-            _cheatTimer = new Timer { Interval = 100 };
-            _cheatTimer.Tick += (s, e) =>
+            _cheatRunning = true;
+            _cheatThread = new System.Threading.Thread(() =>
             {
-                if (_gameProc == null || _gameProc.HasExited) { StopCheatLoop(); return; }
-                var codes = GetCheckedCheatCodes();
-                if (codes.Count == 0) return;
-                try
+                while (_cheatRunning)
                 {
-                    if (_cheatClient == null || !_cheatClient.Connected)
+                    if (_gameProc == null || _gameProc.HasExited) { _cheatRunning = false; break; }
+                    List<Tuple<uint, uint, uint>> codes = null;
+                    try
                     {
-                        _cheatClient = new System.Net.Sockets.TcpClient();
-                        _cheatClient.SendTimeout = 150;
-                        _cheatClient.ReceiveTimeout = 150;
-                        var ar = _cheatClient.BeginConnect("127.0.0.1", CheatDebugPort, null, null);
-                        if (!ar.AsyncWaitHandle.WaitOne(120)) { _cheatClient.Close(); _cheatClient = null; return; }
-                        _cheatClient.EndConnect(ar);
+                        if (!IsDisposed && IsHandleCreated)
+                            Invoke((Action)(() => { codes = GetCheckedCheatCodes(); }));
                     }
-                    var stream = _cheatClient.GetStream();
-                    byte[] drain = new byte[512];
-                    while (stream.DataAvailable) stream.Read(drain, 0, drain.Length);
+                    catch { break; }
 
-                    var sb = new StringBuilder();
-                    bool skipNext = false;
-                    for (int i = 0; i < codes.Count; i++)
+                    if (codes != null && codes.Count > 0)
                     {
-                        var c = codes[i];
-                        uint type = c.Item1;
-                        if (skipNext) { skipNext = false; continue; }
-                        if (type == 0xD0 || type == 0xE0)
+                        bool skipNext = false;
+                        for (int i = 0; i < codes.Count && _cheatRunning; i++)
                         {
-                            // Flush any pending writes before reading RAM
-                            if (sb.Length > 0)
+                            var c = codes[i];
+                            uint type = c.Item1;
+                            if (skipNext) { skipNext = false; continue; }
+                            if (type == 0xD0 || type == 0xE0)
                             {
-                                byte[] pre = Encoding.ASCII.GetBytes(sb.ToString());
-                                stream.Write(pre, 0, pre.Length);
-                                sb.Length = 0;
-                                System.Threading.Thread.Sleep(2);
-                                while (stream.DataAvailable) stream.Read(drain, 0, drain.Length);
+                                if (!CheckRamEqual(c.Item2, c.Item3, type == 0xD0))
+                                    skipNext = true;
                             }
-                            if (!CheckRamEqual(stream, c.Item2, c.Item3, type == 0xD0))
-                                skipNext = true;
-                            continue;
-                        }
-                        if (type == 0x80)
-                        {
-                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item2, c.Item3 & 0xFFu);
-                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item2 + 1, (c.Item3 >> 8) & 0xFFu);
-                        }
-                        else if (type == 0x30)
-                        {
-                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item2, c.Item3 & 0xFFu);
+                            else if (type == 0x80)
+                            {
+                                WriteRamByte(c.Item2, c.Item3 & 0xFFu);
+                                WriteRamByte(c.Item2 + 1, (c.Item3 >> 8) & 0xFFu);
+                            }
+                            else if (type == 0x30)
+                            {
+                                WriteRamByte(c.Item2, c.Item3 & 0xFFu);
+                            }
                         }
                     }
-                    if (sb.Length > 0)
-                    {
-                        byte[] data = Encoding.ASCII.GetBytes(sb.ToString());
-                        stream.Write(data, 0, data.Length);
-                        while (stream.DataAvailable) stream.Read(drain, 0, drain.Length);
-                    }
+                    System.Threading.Thread.Sleep(120);
                 }
-                catch
-                {
-                    if (_cheatClient != null) { try { _cheatClient.Close(); } catch { } _cheatClient = null; }
-                }
-            };
-            _cheatTimer.Start();
+            }) { IsBackground = true };
+            _cheatThread.Start();
         }
 
         private void StopCheatLoop()
         {
-            if (_cheatTimer != null) { _cheatTimer.Stop(); _cheatTimer.Dispose(); _cheatTimer = null; }
-            if (_cheatClient != null) { try { _cheatClient.Close(); } catch { } _cheatClient = null; }
+            _cheatRunning = false;
+            _cheatThread = null;
         }
 
         private void StartF1Watcher(string savesDir)
