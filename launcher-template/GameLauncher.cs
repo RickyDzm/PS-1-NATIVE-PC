@@ -1586,10 +1586,9 @@ namespace Ps1NativeLauncher
             string savesDir = Path.Combine(_rootDir, string.IsNullOrEmpty(_manifest.memcardDir) ? "saves" : _manifest.memcardDir);
             Directory.CreateDirectory(savesDir);
 
-            var activeCheats = GetCheckedCheatCodes();
             var args = new List<string>();
             args.Add("--no-launcher");
-            if (activeCheats.Count > 0)
+            if (_cheatSections.Count > 0)
                 args.Add("--debug-port " + CheatDebugPort);
             string scphBios = Path.Combine(Path.GetDirectoryName(rp) ?? _rootDir, "bios", "SCPH1001.BIN");
             if (File.Exists(scphBios))
@@ -1621,11 +1620,11 @@ namespace Ps1NativeLauncher
                     psi.EnvironmentVariables["PSX_BIOS_HLE"] = "1";
                     psi.EnvironmentVariables["PSX_BIOS_HLE_KEEP_INTRO"] = "0";
                 }
-                if (activeCheats.Count > 0)
+                if (_cheatSections.Count > 0)
                     psi.EnvironmentVariables["PSX_DEBUG_SERVER"] = "1";
                 _gameProc = Process.Start(psi);
                 StartF1Watcher(savesDir);
-                if (activeCheats.Count > 0) StartCheatLoop(activeCheats);
+                if (_cheatSections.Count > 0) StartCheatLoop();
             }
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
@@ -1690,13 +1689,15 @@ namespace Ps1NativeLauncher
             return false;
         }
 
-        private void StartCheatLoop(List<Tuple<uint, uint, uint>> codes)
+        private void StartCheatLoop()
         {
             StopCheatLoop();
             _cheatTimer = new Timer { Interval = 250 };
             _cheatTimer.Tick += (s, e) =>
             {
                 if (_gameProc == null || _gameProc.HasExited) { StopCheatLoop(); return; }
+                var codes = GetCheckedCheatCodes();
+                if (codes.Count == 0) return;
                 try
                 {
                     if (_cheatClient == null || !_cheatClient.Connected)
@@ -1832,11 +1833,14 @@ namespace Ps1NativeLauncher
                 {
                     string savesDir = (_hotkeyTimer != null && _hotkeyTimer.Tag is string)
                         ? (string)_hotkeyTimer.Tag : Path.Combine(_rootDir, "saves");
+                    int activeCount = (_cheatList != null) ? _cheatList.CheckedItems.Count : 0;
                     _quickMenu = new QuickMenuForm(_manifest.title, _accentA, _accentB,
+                        string.Format("Cheat  ({0}/{1})", activeCount, _cheatSections.Count),
                         () => SendKeyToGame(""),
                         () => SendKeyToGame("{F5}"),
                         () => SendKeyToGame("{F8}"),
                         () => SendKeyToGame("{F11}"),
+                        () => OpenQuickCheatMenu(),
                         () => { try { Process.Start("explorer.exe", savesDir); } catch { } },
                         () => { if (_quickMenu != null && !_quickMenu.IsDisposed) _quickMenu.Close(); WindowState = FormWindowState.Normal; Activate(); },
                         () => { if (_quickMenu != null && !_quickMenu.IsDisposed) _quickMenu.Close(); try { if (_gameProc != null && !_gameProc.HasExited) _gameProc.CloseMainWindow(); } catch { } });
@@ -1846,6 +1850,21 @@ namespace Ps1NativeLauncher
                 return;
             }
             base.WndProc(ref m);
+        }
+
+        private void OpenQuickCheatMenu()
+        {
+            if (_quickMenu != null && !_quickMenu.IsDisposed) { _quickMenu.Close(); _quickMenu = null; }
+            var dlg = new QuickCheatForm(_manifest.title, _accentA, _accentB, _cheatSections, _cheatList, () =>
+            {
+                UpdateCheatTabText();
+            }, () =>
+            {
+                if (_gameProc != null && !_gameProc.HasExited && _gameProc.MainWindowHandle != IntPtr.Zero)
+                    SetForegroundWindow(_gameProc.MainWindowHandle);
+            });
+            dlg.Show();
+            dlg.Activate();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -1861,8 +1880,8 @@ namespace Ps1NativeLauncher
     {
         private readonly Color _accentA, _accentB;
 
-        public QuickMenuForm(string title, Color a, Color b,
-            Action onResume, Action onSave, Action onLoad, Action onFull,
+        public QuickMenuForm(string title, Color a, Color b, string cheatLabel,
+            Action onResume, Action onSave, Action onLoad, Action onFull, Action onCheat,
             Action onSaves, Action onLauncher, Action onQuit)
         {
             _accentA = a; _accentB = b;
@@ -1870,7 +1889,7 @@ namespace Ps1NativeLauncher
             StartPosition = FormStartPosition.CenterScreen;
             TopMost = true;
             ShowInTaskbar = false;
-            Size = new Size(340, 396);
+            Size = new Size(340, 440);
             BackColor = Color.FromArgb(14, 18, 30);
             DoubleBuffered = true;
             KeyPreview = true;
@@ -1902,11 +1921,12 @@ namespace Ps1NativeLauncher
                 "Simpan Cepat  (F5)",
                 "Muat Cepat  (F8)",
                 "Layar Penuh  (F11)",
+                cheatLabel,
                 "Buka Folder Saves",
                 "Buka Launcher",
                 "Keluar Game"
             };
-            Action[] actions = { onResume, onSave, onLoad, onFull, onSaves, onLauncher, onQuit };
+            Action[] actions = { onResume, onSave, onLoad, onFull, onCheat, onSaves, onLauncher, onQuit };
             for (int i = 0; i < labels.Length; i++)
             {
                 bool primary = (i == 0);
@@ -1929,6 +1949,109 @@ namespace Ps1NativeLauncher
                 btn.Click += (s, e) => { if (act != null) act(); };
                 Controls.Add(btn);
             }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var pen = new Pen(_accentA, 2f))
+                e.Graphics.DrawRectangle(pen, 1, 1, Width - 3, Height - 3);
+        }
+    }
+
+    internal sealed class QuickCheatForm : Form
+    {
+        private readonly Color _accentA;
+
+        public QuickCheatForm(string title, Color a, Color b, List<string> sections, CheckedListBox syncList, Action onChanged, Action onCloseToGame)
+        {
+            _accentA = a;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            TopMost = true;
+            ShowInTaskbar = false;
+            Size = new Size(380, 440);
+            BackColor = Color.FromArgb(14, 18, 30);
+            DoubleBuffered = true;
+            KeyPreview = true;
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape || e.KeyCode == Keys.F1) { Close(); if (onCloseToGame != null) onCloseToGame(); } };
+
+            Controls.Add(new Label
+            {
+                Text = "CHEAT AKTIF  \u00B7  " + (string.IsNullOrEmpty(title) ? "PS1 Native" : title),
+                Font = new Font("Segoe UI", 9.0f, FontStyle.Bold),
+                ForeColor = a,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Location = new Point(16, 14),
+                Size = new Size(348, 22)
+            });
+
+            var list = new CheckedListBox
+            {
+                Location = new Point(20, 46),
+                Size = new Size(340, 322),
+                BackColor = Color.FromArgb(20, 26, 42),
+                ForeColor = Color.White,
+                BorderStyle = BorderStyle.None,
+                CheckOnClick = true,
+                Font = new Font("Segoe UI", 9.5f)
+            };
+            for (int i = 0; i < sections.Count; i++)
+            {
+                bool isOn = (syncList != null && i < syncList.Items.Count) && syncList.GetItemChecked(i);
+                list.Items.Add(sections[i], isOn);
+            }
+            list.ItemCheck += (s, e) =>
+            {
+                bool nextVal = (e.NewValue == CheckState.Checked);
+                if (syncList != null && e.Index >= 0 && e.Index < syncList.Items.Count)
+                    syncList.SetItemChecked(e.Index, nextVal);
+                if (onChanged != null) BeginInvoke(onChanged);
+            };
+            Controls.Add(list);
+
+            var btnAll = new LPillBtn
+            {
+                Text = "Semua ON",
+                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
+                FillA = a, FillB = b, ForeColor = Color.FromArgb(16, 14, 10),
+                ShowBorder = false, IsPill = false, Radius = 8f,
+                Size = new Size(106, 34), Location = new Point(20, 384)
+            };
+            btnAll.Click += (s, e) =>
+            {
+                for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, true);
+            };
+            Controls.Add(btnAll);
+
+            var btnNone = new LPillBtn
+            {
+                Text = "Semua OFF",
+                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
+                FillA = Color.FromArgb(26, 34, 54), FillB = Color.FromArgb(26, 34, 54),
+                BorderColor = Color.FromArgb(52, 66, 98), ForeColor = Color.White,
+                IsPill = false, Radius = 8f,
+                Size = new Size(106, 34), Location = new Point(137, 384)
+            };
+            btnNone.Click += (s, e) =>
+            {
+                for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, false);
+            };
+            Controls.Add(btnNone);
+
+            var btnBack = new LPillBtn
+            {
+                Text = "Lanjutkan",
+                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
+                FillA = Color.FromArgb(26, 34, 54), FillB = Color.FromArgb(26, 34, 54),
+                BorderColor = a, ForeColor = Color.White,
+                IsPill = false, Radius = 8f,
+                Size = new Size(106, 34), Location = new Point(254, 384)
+            };
+            btnBack.Click += (s, e) => { Close(); if (onCloseToGame != null) onCloseToGame(); };
+            Controls.Add(btnBack);
         }
 
         protected override void OnPaint(PaintEventArgs e)
