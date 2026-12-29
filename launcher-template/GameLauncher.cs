@@ -523,7 +523,7 @@ namespace Ps1NativeLauncher
         private LCheck _chkWide, _chkFull, _chkPgxp, _chkFastCd, _chkAudio;
         private CheckedListBox _cheatList;
         private readonly List<string> _cheatSections = new List<string>();
-        private readonly Dictionary<string, List<Tuple<uint, uint, bool>>> _cheatCodes = new Dictionary<string, List<Tuple<uint, uint, bool>>>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<Tuple<uint, uint, uint>>> _cheatCodes = new Dictionary<string, List<Tuple<uint, uint, uint>>>(StringComparer.OrdinalIgnoreCase);
         private Timer _cheatTimer;
         private System.Net.Sockets.TcpClient _cheatClient;
         private const int CheatDebugPort = 4370;
@@ -647,7 +647,7 @@ namespace Ps1NativeLauncher
                     if (!_cheatCodes.ContainsKey(current))
                     {
                         _cheatSections.Add(current);
-                        _cheatCodes[current] = new List<Tuple<uint, uint, bool>>();
+                        _cheatCodes[current] = new List<Tuple<uint, uint, uint>>();
                     }
                     continue;
                 }
@@ -661,8 +661,8 @@ namespace Ps1NativeLauncher
                     {
                         uint type = code >> 24;
                         uint addr = 0x80000000u | (code & 0x00FFFFFFu);
-                        if (type == 0x80) _cheatCodes[current].Add(Tuple.Create(addr, val & 0xFFFFu, true));
-                        else if (type == 0x30) _cheatCodes[current].Add(Tuple.Create(addr, val & 0xFFu, false));
+                        if (type == 0x80 || type == 0x30 || type == 0xD0 || type == 0xE0)
+                            _cheatCodes[current].Add(Tuple.Create(type, addr, val & 0xFFFFu));
                     }
                 }
             }
@@ -1630,24 +1630,70 @@ namespace Ps1NativeLauncher
             catch (Exception ex) { MessageBox.Show(this, ex.Message, "Launch Error", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         }
 
-        private List<Tuple<uint, uint, bool>> GetCheckedCheatCodes()
+        private List<Tuple<uint, uint, uint>> GetCheckedCheatCodes()
         {
-            var list = new List<Tuple<uint, uint, bool>>();
+            var list = new List<Tuple<uint, uint, uint>>();
             if (_cheatList == null) return list;
             foreach (var item in _cheatList.CheckedItems)
             {
                 string key = item.ToString();
-                List<Tuple<uint, uint, bool>> codes;
+                List<Tuple<uint, uint, uint>> codes;
                 if (_cheatCodes.TryGetValue(key, out codes))
                     list.AddRange(codes);
             }
             return list;
         }
 
-        private void StartCheatLoop(List<Tuple<uint, uint, bool>> codes)
+        private static bool CheckRamEqual(System.Net.Sockets.NetworkStream stream, uint addr, uint expect, bool is16)
+        {
+            try
+            {
+                string req = string.Format("{{\"cmd\":\"read_ram\",\"addr\":\"0x{0:X8}\",\"len\":{1}}}\n", addr, is16 ? 2 : 1);
+                byte[] qb = Encoding.ASCII.GetBytes(req);
+                stream.Write(qb, 0, qb.Length);
+                var sb = new StringBuilder();
+                byte[] buf = new byte[256];
+                int waited = 0;
+                while (waited < 60)
+                {
+                    if (stream.DataAvailable)
+                    {
+                        int n = stream.Read(buf, 0, buf.Length);
+                        if (n <= 0) break;
+                        sb.Append(Encoding.ASCII.GetString(buf, 0, n));
+                        string s = sb.ToString();
+                        int nl = s.IndexOf('\n');
+                        if (nl >= 0)
+                        {
+                            var m = Regex.Match(s, "\"hex\"\\s*:\\s*\"([0-9a-fA-F]+)\"");
+                            if (!m.Success) return false;
+                            string hx = m.Groups[1].Value;
+                            if (is16 && hx.Length >= 4)
+                            {
+                                uint lo = Convert.ToUInt32(hx.Substring(0, 2), 16);
+                                uint hi = Convert.ToUInt32(hx.Substring(2, 2), 16);
+                                return (lo | (hi << 8)) == (expect & 0xFFFFu);
+                            }
+                            if (!is16 && hx.Length >= 2)
+                                return Convert.ToUInt32(hx.Substring(0, 2), 16) == (expect & 0xFFu);
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        System.Threading.Thread.Sleep(2);
+                        waited += 2;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private void StartCheatLoop(List<Tuple<uint, uint, uint>> codes)
         {
             StopCheatLoop();
-            _cheatTimer = new Timer { Interval = 500 };
+            _cheatTimer = new Timer { Interval = 250 };
             _cheatTimer.Tick += (s, e) =>
             {
                 if (_gameProc == null || _gameProc.HasExited) { StopCheatLoop(); return; }
@@ -1663,23 +1709,47 @@ namespace Ps1NativeLauncher
                         _cheatClient.EndConnect(ar);
                     }
                     var stream = _cheatClient.GetStream();
+                    byte[] drain = new byte[512];
+                    while (stream.DataAvailable) stream.Read(drain, 0, drain.Length);
+
                     var sb = new StringBuilder();
-                    foreach (var c in codes)
+                    bool skipNext = false;
+                    for (int i = 0; i < codes.Count; i++)
                     {
-                        if (c.Item3)
+                        var c = codes[i];
+                        uint type = c.Item1;
+                        if (skipNext) { skipNext = false; continue; }
+                        if (type == 0xD0 || type == 0xE0)
                         {
-                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item1, c.Item2 & 0xFFu);
-                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item1 + 1, (c.Item2 >> 8) & 0xFFu);
+                            // Flush any pending writes before reading RAM
+                            if (sb.Length > 0)
+                            {
+                                byte[] pre = Encoding.ASCII.GetBytes(sb.ToString());
+                                stream.Write(pre, 0, pre.Length);
+                                sb.Length = 0;
+                                System.Threading.Thread.Sleep(2);
+                                while (stream.DataAvailable) stream.Read(drain, 0, drain.Length);
+                            }
+                            if (!CheckRamEqual(stream, c.Item2, c.Item3, type == 0xD0))
+                                skipNext = true;
+                            continue;
                         }
-                        else
+                        if (type == 0x80)
                         {
-                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item1, c.Item2 & 0xFFu);
+                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item2, c.Item3 & 0xFFu);
+                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item2 + 1, (c.Item3 >> 8) & 0xFFu);
+                        }
+                        else if (type == 0x30)
+                        {
+                            sb.AppendFormat("{{\"cmd\":\"write_ram\",\"addr\":\"0x{0:X8}\",\"val\":\"0x{1:X2}\"}}\n", c.Item2, c.Item3 & 0xFFu);
                         }
                     }
-                    byte[] data = Encoding.ASCII.GetBytes(sb.ToString());
-                    stream.Write(data, 0, data.Length);
-                    byte[] buf = new byte[1024];
-                    while (stream.DataAvailable) stream.Read(buf, 0, buf.Length);
+                    if (sb.Length > 0)
+                    {
+                        byte[] data = Encoding.ASCII.GetBytes(sb.ToString());
+                        stream.Write(data, 0, data.Length);
+                        while (stream.DataAvailable) stream.Read(drain, 0, drain.Length);
+                    }
                 }
                 catch
                 {
