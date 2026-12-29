@@ -1651,9 +1651,9 @@ namespace Ps1NativeLauncher
                 byte[] qb = Encoding.ASCII.GetBytes(req);
                 stream.Write(qb, 0, qb.Length);
                 var sb = new StringBuilder();
-                byte[] buf = new byte[256];
+                byte[] buf = new byte[512];
                 int waited = 0;
-                while (waited < 60)
+                while (waited < 200)
                 {
                     if (stream.DataAvailable)
                     {
@@ -1662,7 +1662,7 @@ namespace Ps1NativeLauncher
                         sb.Append(Encoding.ASCII.GetString(buf, 0, n));
                         string s = sb.ToString();
                         int nl = s.IndexOf('\n');
-                        if (nl >= 0)
+                        if (nl >= 0 || s.Contains("}"))
                         {
                             var m = Regex.Match(s, "\"hex\"\\s*:\\s*\"([0-9a-fA-F]+)\"");
                             if (!m.Success) return false;
@@ -1680,8 +1680,8 @@ namespace Ps1NativeLauncher
                     }
                     else
                     {
-                        System.Threading.Thread.Sleep(2);
-                        waited += 2;
+                        System.Threading.Thread.Sleep(4);
+                        waited += 4;
                     }
                 }
             }
@@ -1692,7 +1692,7 @@ namespace Ps1NativeLauncher
         private void StartCheatLoop()
         {
             StopCheatLoop();
-            _cheatTimer = new Timer { Interval = 250 };
+            _cheatTimer = new Timer { Interval = 100 };
             _cheatTimer.Tick += (s, e) =>
             {
                 if (_gameProc == null || _gameProc.HasExited) { StopCheatLoop(); return; }
@@ -1960,9 +1960,165 @@ namespace Ps1NativeLauncher
         }
     }
 
+    internal sealed class CheatToggleList : Control
+    {
+        private readonly List<string> _items;
+        private readonly bool[] _states;
+        private readonly Color _accentA, _accentB;
+        private readonly Action<int, bool> _onToggle;
+        private int _hoverIdx = -1;
+        private int _scrollY;
+        private const int RowH = 42;
+        private const int RowGap = 6;
+
+        public CheatToggleList(List<string> items, bool[] states, Color a, Color b, Action<int, bool> onToggle)
+        {
+            _items = items;
+            _states = states;
+            _accentA = a;
+            _accentB = b;
+            _onToggle = onToggle;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
+            BackColor = Color.FromArgb(14, 18, 30);
+            Cursor = Cursors.Hand;
+        }
+
+        public void SetAll(bool on)
+        {
+            for (int i = 0; i < _states.Length; i++)
+            {
+                if (_states[i] != on)
+                {
+                    _states[i] = on;
+                    if (_onToggle != null) _onToggle(i, on);
+                }
+            }
+            Invalidate();
+        }
+
+        private int MaxScroll
+        {
+            get
+            {
+                int totalH = _items.Count * (RowH + RowGap) - RowGap;
+                return Math.Max(0, totalH - Height);
+            }
+        }
+
+        private int HitIndex(Point pt)
+        {
+            int y = pt.Y + _scrollY;
+            int idx = y / (RowH + RowGap);
+            if (idx < 0 || idx >= _items.Count) return -1;
+            int ry = y - idx * (RowH + RowGap);
+            return (ry <= RowH) ? idx : -1;
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            int ms = MaxScroll;
+            if (ms <= 0) return;
+            _scrollY = Math.Max(0, Math.Min(ms, _scrollY - (e.Delta > 0 ? 48 : -48)));
+            Invalidate();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            int idx = HitIndex(e.Location);
+            if (idx != _hoverIdx) { _hoverIdx = idx; Invalidate(); }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (_hoverIdx != -1) { _hoverIdx = -1; Invalidate(); }
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            int idx = HitIndex(e.Location);
+            if (idx >= 0)
+            {
+                _states[idx] = !_states[idx];
+                if (_onToggle != null) _onToggle(idx, _states[idx]);
+                Invalidate();
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(BackColor);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            int rowW = Width - (MaxScroll > 0 ? 10 : 2);
+            using (var fName = new Font("Segoe UI", 9.3f, FontStyle.Bold))
+            using (var sfLeft = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+            {
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    int y = i * (RowH + RowGap) - _scrollY;
+                    if (y + RowH < 0 || y > Height) continue;
+
+                    bool on = _states[i];
+                    bool hover = (i == _hoverIdx);
+                    var r = new RectangleF(1f, y + 0.5f, rowW - 2f, RowH - 2f);
+                    Color bgCol = on ? Color.FromArgb(24, 34, 56) : (hover ? Color.FromArgb(24, 31, 48) : Color.FromArgb(19, 25, 40));
+                    Color bdCol = on ? _accentA : (hover ? Color.FromArgb(68, 86, 124) : Color.FromArgb(34, 44, 68));
+
+                    using (var rp = LTheme.RoundRect(r, 9f))
+                    using (var bg = new SolidBrush(bgCol))
+                    using (var pen = new Pen(bdCol, on ? 1.3f : 1f))
+                    {
+                        g.FillPath(bg, rp);
+                        g.DrawPath(pen, rp);
+                    }
+
+                    using (var tb = new SolidBrush(on ? Color.White : Color.FromArgb(196, 206, 224)))
+                        g.DrawString(_items[i], fName, tb, new RectangleF(14, y, rowW - 76, RowH), sfLeft);
+
+                    // Sleek pill toggle switch
+                    var swRect = new RectangleF(rowW - 56, y + (RowH - 22) / 2f, 42, 22);
+                    using (var sp = LTheme.Pill(swRect))
+                    {
+                        if (on)
+                            using (var lg = new LinearGradientBrush(swRect, _accentA, _accentB, 0f))
+                                g.FillPath(lg, sp);
+                        else
+                            using (var offBr = new SolidBrush(Color.FromArgb(40, 50, 74)))
+                                g.FillPath(offBr, sp);
+                    }
+                    float knobX = on ? (swRect.Right - 19f) : (swRect.X + 3f);
+                    using (var kb = new SolidBrush(Color.White))
+                        g.FillEllipse(kb, knobX, swRect.Y + 3f, 16f, 16f);
+                }
+            }
+
+            int ms = MaxScroll;
+            if (ms > 0)
+            {
+                float ratio = (float)Height / (Height + ms);
+                float thumbH = Math.Max(28f, Height * ratio);
+                float thumbY = ((float)_scrollY / ms) * (Height - thumbH);
+                using (var sbBr = new SolidBrush(Color.FromArgb(90, 120, 140, 180)))
+                using (var tp = LTheme.Pill(new RectangleF(Width - 6, thumbY, 4, thumbH)))
+                    g.FillPath(sbBr, tp);
+            }
+        }
+    }
+
     internal sealed class QuickCheatForm : Form
     {
         private readonly Color _accentA;
+        private readonly Label _subLbl;
+        private readonly CheatToggleList _toggleList;
 
         public QuickCheatForm(string title, Color a, Color b, List<string> sections, CheckedListBox syncList, Action onChanged, Action onCloseToGame)
         {
@@ -1971,7 +2127,7 @@ namespace Ps1NativeLauncher
             StartPosition = FormStartPosition.CenterScreen;
             TopMost = true;
             ShowInTaskbar = false;
-            Size = new Size(380, 440);
+            Size = new Size(404, 466);
             BackColor = Color.FromArgb(14, 18, 30);
             DoubleBuffered = true;
             KeyPreview = true;
@@ -1979,76 +2135,81 @@ namespace Ps1NativeLauncher
 
             Controls.Add(new Label
             {
-                Text = "CHEAT AKTIF  \u00B7  " + (string.IsNullOrEmpty(title) ? "PS1 Native" : title),
-                Font = new Font("Segoe UI", 9.0f, FontStyle.Bold),
+                Text = "CHEAT MANAGER  \u00B7  " + (string.IsNullOrEmpty(title) ? "PS1 Native" : title.ToUpperInvariant()),
+                Font = new Font("Segoe UI", 8.2f, FontStyle.Bold),
                 ForeColor = a,
                 AutoSize = false,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Location = new Point(16, 14),
-                Size = new Size(348, 22)
+                Location = new Point(16, 16),
+                Size = new Size(372, 18)
             });
 
-            var list = new CheckedListBox
-            {
-                Location = new Point(20, 46),
-                Size = new Size(340, 322),
-                BackColor = Color.FromArgb(20, 26, 42),
-                ForeColor = Color.White,
-                BorderStyle = BorderStyle.None,
-                CheckOnClick = true,
-                Font = new Font("Segoe UI", 9.5f)
-            };
+            bool[] initStates = new bool[sections.Count];
+            int onCount = 0;
             for (int i = 0; i < sections.Count; i++)
             {
-                bool isOn = (syncList != null && i < syncList.Items.Count) && syncList.GetItemChecked(i);
-                list.Items.Add(sections[i], isOn);
+                initStates[i] = (syncList != null && i < syncList.Items.Count) && syncList.GetItemChecked(i);
+                if (initStates[i]) onCount++;
             }
-            list.ItemCheck += (s, e) =>
+
+            _subLbl = new Label
             {
-                bool nextVal = (e.NewValue == CheckState.Checked);
-                if (syncList != null && e.Index >= 0 && e.Index < syncList.Items.Count)
-                    syncList.SetItemChecked(e.Index, nextVal);
-                if (onChanged != null) BeginInvoke(onChanged);
+                Text = string.Format("{0} dari {1} cheat aktif  \u00B7  Scroll / klik untuk toggle", onCount, sections.Count),
+                Font = new Font("Segoe UI", 8.4f),
+                ForeColor = LTheme.Muted,
+                AutoSize = false,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Location = new Point(16, 36),
+                Size = new Size(372, 18)
             };
-            Controls.Add(list);
+            Controls.Add(_subLbl);
+
+            _toggleList = new CheatToggleList(sections, initStates, a, b, (idx, val) =>
+            {
+                if (syncList != null && idx >= 0 && idx < syncList.Items.Count)
+                    syncList.SetItemChecked(idx, val);
+                int nowOn = 0;
+                foreach (bool st in initStates) if (st) nowOn++;
+                _subLbl.Text = string.Format("{0} dari {1} cheat aktif  \u00B7  Scroll / klik untuk toggle", nowOn, sections.Count);
+                if (onChanged != null) BeginInvoke(onChanged);
+            })
+            {
+                Location = new Point(22, 66),
+                Size = new Size(360, 332)
+            };
+            Controls.Add(_toggleList);
 
             var btnAll = new LPillBtn
             {
                 Text = "Semua ON",
-                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
-                FillA = a, FillB = b, ForeColor = Color.FromArgb(16, 14, 10),
-                ShowBorder = false, IsPill = false, Radius = 8f,
-                Size = new Size(106, 34), Location = new Point(20, 384)
+                Font = new Font("Segoe UI", 8.6f, FontStyle.Bold),
+                FillA = Color.FromArgb(24, 32, 52), FillB = Color.FromArgb(24, 32, 52),
+                BorderColor = Color.FromArgb(52, 68, 100), ForeColor = Color.White,
+                IsPill = false, Radius = 9f,
+                Size = new Size(112, 36), Location = new Point(22, 412)
             };
-            btnAll.Click += (s, e) =>
-            {
-                for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, true);
-            };
+            btnAll.Click += (s, e) => _toggleList.SetAll(true);
             Controls.Add(btnAll);
 
             var btnNone = new LPillBtn
             {
                 Text = "Semua OFF",
-                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
-                FillA = Color.FromArgb(26, 34, 54), FillB = Color.FromArgb(26, 34, 54),
-                BorderColor = Color.FromArgb(52, 66, 98), ForeColor = Color.White,
-                IsPill = false, Radius = 8f,
-                Size = new Size(106, 34), Location = new Point(137, 384)
+                Font = new Font("Segoe UI", 8.6f, FontStyle.Bold),
+                FillA = Color.FromArgb(24, 32, 52), FillB = Color.FromArgb(24, 32, 52),
+                BorderColor = Color.FromArgb(52, 68, 100), ForeColor = Color.White,
+                IsPill = false, Radius = 9f,
+                Size = new Size(112, 36), Location = new Point(146, 412)
             };
-            btnNone.Click += (s, e) =>
-            {
-                for (int i = 0; i < list.Items.Count; i++) list.SetItemChecked(i, false);
-            };
+            btnNone.Click += (s, e) => _toggleList.SetAll(false);
             Controls.Add(btnNone);
 
             var btnBack = new LPillBtn
             {
                 Text = "Lanjutkan",
-                Font = new Font("Segoe UI", 8.4f, FontStyle.Bold),
-                FillA = Color.FromArgb(26, 34, 54), FillB = Color.FromArgb(26, 34, 54),
-                BorderColor = a, ForeColor = Color.White,
-                IsPill = false, Radius = 8f,
-                Size = new Size(106, 34), Location = new Point(254, 384)
+                Font = new Font("Segoe UI", 8.8f, FontStyle.Bold),
+                FillA = a, FillB = b, ForeColor = Color.FromArgb(14, 14, 18),
+                ShowBorder = false, IsPill = false, Radius = 9f,
+                Size = new Size(112, 36), Location = new Point(270, 412)
             };
             btnBack.Click += (s, e) => { Close(); if (onCloseToGame != null) onCloseToGame(); };
             Controls.Add(btnBack);
