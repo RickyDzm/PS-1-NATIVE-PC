@@ -1,0 +1,15 @@
+# SLUS-01396 (NTSC-U)
+[Infinite Health]
+3014E0F0 0005
+
+[Infinite Lives]
+3014E0F3 0063
+
+[Max Pies]
+3014E0F2 0033
+
+[Max Scooby Snacks]
+3014E12E 0063
+
+[Extra Lives]
+800CE268 0001

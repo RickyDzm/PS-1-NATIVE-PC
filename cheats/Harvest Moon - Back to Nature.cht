@@ -1,0 +1,70 @@
+# SLUS-01115 (NTSC-U)
+[Max Money]
+80071A5C E0FF
+80071A5E 05F5
+
+[Never Get Tired / Max Stamina]
+80071A12 03E7
+
+[Never Get Sick / Low Fatigue]
+80071A16 0000
+
+[Watering Can Always Full (100%)]
+80071A88 0064
+
+[Max Power Berries (10)]
+800712BC 000A
+
+[Max Lumber (999)]
+80070D38 03E7
+
+[Max Fodder (999)]
+80070D3A 03E7
+
+[Max Chicken Feed (999)]
+80070D40 03E7
+
+[Max Fish Food (999)]
+80070D3E 03E7
+
+[No Dead Animals]
+80127232 0000
+
+[Max Horse Race Medals]
+80071A60 E0FF
+80071A62 05F5
+
+[Max Extended House]
+30070D06 0002
+
+[Max Extended Hen House]
+30070D0A 0002
+
+[Max Extended Barn]
+30070D08 0002
+
+[Have Hothouse (Greenhouse)]
+30070D0C 0001
+
+[All Kitchen Utensils]
+30070D04 00FF
+
+[Max Heart - Popuri]
+800786B4 FFFF
+
+[Max Heart - Elli]
+80077298 FFFF
+
+[Max Heart - Karen]
+800767A0 FFFF
+
+[Max Heart - Ann]
+80076EF0 FFFF
+
+[Max Heart - Dog]
+300759FA 00FF
+
+[Max Heart - Horse]
+30075AEA 00FF
+[Max Heart - Mary]
+80077BBC FFFF

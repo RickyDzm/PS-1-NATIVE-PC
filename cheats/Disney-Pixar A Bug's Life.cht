@@ -1,0 +1,21 @@
+# SCUS-94288 (NTSC-U)
+[Infinite Health]
+800A6594 0004
+
+[Infinite Lives]
+300A65A0 0009
+
+[Infinite Grain (99)]
+300A65A1 0063
+
+[9 Lives & 50 Grain]
+800A65A0 3209
+
+[Always Have Super Jump]
+800A6590 0020
+
+[Unlock All Levels]
+80082284 000F
+
+[All Enemies Defeated]
+800A658E 0000

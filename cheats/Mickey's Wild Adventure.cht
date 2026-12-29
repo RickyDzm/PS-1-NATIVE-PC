@@ -1,0 +1,15 @@
+# SCES-00163 (PAL)
+[Invincible]
+800AFBF0 000F
+
+[Infinite Health]
+800B0268 0000
+
+[Infinite Lives]
+800B037C 0009
+
+[Infinite Marbles (99)]
+800AFFC4 0063
+[Moon Jump (Hold X)]
+E00C985F 00BF
+800BDC88 FF5E

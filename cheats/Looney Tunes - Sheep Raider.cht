@@ -1,0 +1,16 @@
+# SLUS-01369 (NTSC-U)
+[Infinite Battery (Level 1)]
+801DDBF4 C000
+801DDBF6 0012
+
+[Infinite Rocket Damage (Level 1)]
+801DDBFC 2000
+
+[All Levels Completed]
+80010060 FFFF
+
+[Max Bonus Points]
+80010068 03E7
+
+[All Bonus Pictures]
+30010064 00FF

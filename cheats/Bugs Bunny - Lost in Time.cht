@@ -1,0 +1,16 @@
+# SLUS-00838 (NTSC-U)
+[Infinite Health]
+30010042 0006
+
+[Max Normal Carrots (99)]
+30010043 0063
+
+[Max Golden Carrots]
+30010047 00FF
+
+[Max Clocks / Unlock All Worlds]
+30010045 00FF
+# In-game Button Cheats (Era Select, hold L2 + R1):
+# All Eras: X, Square, R2, L1, Circle, X, Square, Square, Square
+# All Abilities: X, Square, R2, L1, Circle, X, Square, Circle, Square
+# Max Health: X, Square, R2, L1, Circle, X, Square, Circle, Circle

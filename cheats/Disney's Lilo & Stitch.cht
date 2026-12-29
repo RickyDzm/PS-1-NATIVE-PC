@@ -1,0 +1,12 @@
+# SCUS-94646 (NTSC-U)
+[Infinite Health]
+800CCF5C 0003
+
+[Infinite Lives]
+800CCF62 0009
+
+[Max Flowers (100)]
+800CCF5E 0064
+
+[Have All Pictures]
+800CCF64 0004

@@ -1,0 +1,19 @@
+# SLUS-00439 (NTSC-U)
+[Quest Mode - Infinite Health]
+80153C58 0004
+
+[Quest Mode - Infinite Lives]
+80153C64 0063
+
+[Quest Mode - Max Pac Dots]
+80153C68 00FF
+
+[Quest Mode - Max Score]
+80153C60 FFFF
+80153C62 0FFF
+
+[Classic Mode - Infinite Lives]
+801A9468 0063
+
+[Classic Mode - Max Points]
+801BD678 FFFF

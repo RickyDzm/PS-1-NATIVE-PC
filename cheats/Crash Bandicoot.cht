@@ -1,0 +1,11 @@
+# SCUS-94900 (NTSC-U)
+[99 Lives (Map)]
+800618EC 6300
+
+[Always Have Aku Aku Mask]
+30061937 0001
+
+[Level Select (Map Screen)]
+30061948 0040
+# In-game Password (Main Menu - All Levels):
+# Triangle x4, X, Square, Triangle x4, Square, X, Triangle, Circle

@@ -1,0 +1,24 @@
+# SLPS-01762 (NTSC-J)
+[Infinite Energy]
+300958A8 0003
+
+[100 Pepsi Cans (Current Stage)]
+300958E8 0064
+
+[Free Play (Unlock All Stages)]
+800958A4 0100
+
+[Enable Expert Mode]
+800957D4 0100
+
+[Unlock All Costumes]
+800958C8 000F
+
+[Invincibility]
+8009EF40 00FF
+
+[Float in Air (Hold Triangle)]
+D0095848 0010
+8009EF06 0100
+D0095848 0010
+8009EF08 0001

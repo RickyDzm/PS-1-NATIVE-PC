@@ -1,0 +1,24 @@
+# SCUS-94570 (NTSC-U)
+[Infinite Health]
+8009D562 0014
+
+[Infinite Ball Points]
+8009D57C 000F
+
+[Infinite Tank Health]
+800CAD50 0006
+
+[Unlock Warp Room 2]
+8009CC64 0001
+
+[Unlock Warp Room 3]
+8009CC66 0001
+
+[Unlock Warp Room 4]
+8009CC68 0001
+
+[Unlock Warp Room 5]
+8009CC6A 0001
+[Only Need 1 Trophy To Win]
+D005A6E0 0000
+8005A6E0 0002
