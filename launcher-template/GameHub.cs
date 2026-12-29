@@ -722,6 +722,9 @@ namespace Ps1NativeHub
         private Label _subLbl;
         private string _filter = "all";
         private Image _logo;
+        private readonly HashSet<string> _updateSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private string _latestHubTag;
+        private string _latestHubUrl;
 
         public HubForm()
         {
@@ -735,7 +738,7 @@ namespace Ps1NativeHub
             LoadLogo();
             BuildUi();
             RenderGames();
-            Shown += (s, e) => { ActiveControl = _btnAll; };
+            Shown += (s, e) => { ActiveControl = _btnAll; CheckUpdatesAsync(); };
         }
 
         private string Lang { get { return string.IsNullOrEmpty(_state.language) ? "id" : _state.language; } }
@@ -865,7 +868,7 @@ namespace Ps1NativeHub
                 Location = new Point(Width - 424, 24),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
-            btnScan.Click += (s, e) => RenderGames();
+            btnScan.Click += (s, e) => ScanDiscFolder();
             header.Controls.Add(btnScan);
 
             var btnSaves = MakeHeaderPill("Saves", Width - 324, 68);
@@ -873,7 +876,7 @@ namespace Ps1NativeHub
             header.Controls.Add(btnSaves);
 
             var btnRef = MakeHeaderPill("Refresh", Width - 248, 74);
-            btnRef.Click += (s, e) => RenderGames();
+            btnRef.Click += (s, e) => { RenderGames(); CheckUpdatesAsync(); };
             header.Controls.Add(btnRef);
 
             var btnDir = MakeHeaderPill("Folder", Width - 166, 68);
@@ -1030,7 +1033,7 @@ namespace Ps1NativeHub
             _btnAll.Text = string.Format(T("Semua ({0})", "All ({0})"), all.Count);
             _btnFav.Text = string.Format(T("\u2605 Favorit ({0})", "\u2605 Favorites ({0})"), favCount);
             _btnInst.Text = string.Format(T("Terpasang ({0})", "Installed ({0})"), all.Count);
-            _btnUpd.Text = "Update (0)";
+            _btnUpd.Text = string.Format("Update ({0})", _updateSlugs.Count);
 
             foreach (var b in new[] { _btnAll, _btnFav, _btnInst, _btnUpd })
             {
@@ -1048,7 +1051,7 @@ namespace Ps1NativeHub
             {
                 bool isFav = _state.stats.ContainsKey(g.Slug) && _state.stats[g.Slug].favorite;
                 if (_filter == "fav" && !isFav) continue;
-                if (_filter == "update") continue;
+                if (_filter == "update" && !_updateSlugs.Contains(g.Slug)) continue;
                 if (!string.IsNullOrEmpty(q) && !g.Title.ToLowerInvariant().Contains(q) && !g.Serial.ToLowerInvariant().Contains(q)) continue;
                 filtered.Add(g);
             }
@@ -1084,6 +1087,127 @@ namespace Ps1NativeHub
                 cards.Add(card);
             }
             _grid.SetCards(cards);
+        }
+
+        private static string NormalizeKey(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            s = Regex.Replace(s, @"\([^)]*\)", " ");
+            return Regex.Replace(s.ToLowerInvariant(), @"[^a-z0-9]+", " ").Trim();
+        }
+
+        private void ScanDiscFolder()
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = T("Pilih folder berisi file disc PS1 (.iso / .cue / .chd):", "Select folder containing PS1 disc files (.iso / .cue / .chd):");
+                if (!string.IsNullOrEmpty(_state.lastDiscDir) && Directory.Exists(_state.lastDiscDir))
+                    dlg.SelectedPath = _state.lastDiscDir;
+                else if (Directory.Exists(@"D:\5. GAME Bahasa Indonesia\PS 1"))
+                    dlg.SelectedPath = @"D:\5. GAME Bahasa Indonesia\PS 1";
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+                _state.lastDiscDir = dlg.SelectedPath;
+                SaveState();
+
+                var discs = new List<string>();
+                try
+                {
+                    foreach (var ext in new[] { "*.cue", "*.iso", "*.chd" })
+                        discs.AddRange(Directory.GetFiles(dlg.SelectedPath, ext, SearchOption.AllDirectories));
+                }
+                catch { }
+
+                int matched = 0, total = 0;
+                foreach (var dir in Directory.GetDirectories(_gamesDir))
+                {
+                    string gp = Path.Combine(dir, "game.json");
+                    if (!File.Exists(gp)) continue;
+                    total++;
+                    try
+                    {
+                        var m = _json.Deserialize<HubGameManifest>(File.ReadAllText(gp, Encoding.UTF8));
+                        if (m == null) continue;
+                        string nameKey = NormalizeKey(Path.GetFileName(dir));
+                        string titleKey = NormalizeKey(m.title);
+                        string best = null;
+                        foreach (var fp in discs)
+                        {
+                            string fnKey = NormalizeKey(Path.GetFileNameWithoutExtension(fp));
+                            if (fnKey == nameKey || fnKey == titleKey ||
+                                (nameKey.Length >= 5 && fnKey.Contains(nameKey)) ||
+                                (titleKey.Length >= 5 && fnKey.Contains(titleKey)))
+                            {
+                                best = fp;
+                                if (fp.EndsWith(".cue", StringComparison.OrdinalIgnoreCase)) break;
+                            }
+                        }
+                        if (best != null)
+                        {
+                            m.defaultDisc = best;
+                            File.WriteAllText(gp, _json.Serialize(m), new UTF8Encoding(false));
+                            matched++;
+                        }
+                    }
+                    catch { }
+                }
+                RenderGames();
+                MessageBox.Show(this,
+                    string.Format(T("Scan selesai!\nDitemukan {0} file disc.\nTerhubung ke {1} dari {2} game.",
+                                    "Scan complete!\nFound {0} disc files.\nLinked {1} of {2} games."), discs.Count, matched, total),
+                    "Scan Disc", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void CheckUpdatesAsync()
+        {
+            Task.Factory.StartNew(() =>
+            {
+                try
+                {
+                    using (var wc = new WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "PS1-Native-PC-Hub/" + AppVersion);
+                        wc.Encoding = Encoding.UTF8;
+                        string json = wc.DownloadString("https://api.github.com/repos/" + GhRepo + "/releases?per_page=30");
+                        var releases = _json.Deserialize<List<Dictionary<string, object>>>(json);
+                        if (releases == null) return;
+
+                        var foundSlugs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        string hubTag = null, hubUrl = null;
+                        foreach (var rel in releases)
+                        {
+                            string tag = rel.ContainsKey("tag_name") && rel["tag_name"] != null ? rel["tag_name"].ToString() : "";
+                            string url = rel.ContainsKey("html_url") && rel["html_url"] != null ? rel["html_url"].ToString() : "";
+                            if (tag.StartsWith("ps1-native-hub-", StringComparison.OrdinalIgnoreCase))
+                            {
+                                string ver = tag.Substring("ps1-native-hub-".Length);
+                                if (hubTag == null && !string.Equals(ver, AppVersion, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    hubTag = ver;
+                                    hubUrl = url;
+                                }
+                            }
+                        }
+
+                        if (!IsDisposed && IsHandleCreated)
+                        {
+                            BeginInvoke((Action)(() =>
+                            {
+                                _updateSlugs.Clear();
+                                foreach (var s in foundSlugs) _updateSlugs.Add(s);
+                                _latestHubTag = hubTag;
+                                _latestHubUrl = hubUrl;
+                                if (_btnUpd != null)
+                                    _btnUpd.Text = string.Format("Update ({0})", _updateSlugs.Count + (hubTag != null ? 1 : 0));
+                                if (hubTag != null && _subLbl != null)
+                                    _subLbl.Text = _subLbl.Text + "  \u00B7  Update: " + hubTag;
+                            }));
+                        }
+                    }
+                }
+                catch { }
+            });
         }
 
         private void LaunchGame(CatalogGame g, bool forceLauncher)
